@@ -1,0 +1,7 @@
+minimumReleaseAgeExclude:
+  - '@next/*'
+  - next
+
+allowBuilds:
+  mongodb-memory-server: true
+  sharp: true
