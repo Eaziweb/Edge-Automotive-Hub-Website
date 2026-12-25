@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getServices, getSettings } from '@/lib/data'
-import { isCloudinaryConfigured } from '@/lib/cloudinary'
 import { telLink, whatsappLink } from '@/lib/format'
 import { QuoteForm } from '@/components/site/QuoteForm'
 import { Reveal } from '@/components/site/Reveal'
@@ -26,7 +25,6 @@ export default async function QuotePage({
   ])
   const options = services.map(({ id, title }) => ({ id, title }))
   const initialServiceId = services.find((service) => service.slug === serviceParam)?.id
-  const uploadsEnabled = isCloudinaryConfigured()
 
   return (
     <>
@@ -54,7 +52,6 @@ export default async function QuotePage({
             <QuoteForm
               services={options}
               initialServiceId={initialServiceId}
-              uploadsEnabled={uploadsEnabled}
               whatsappHref={whatsappLink(
                 settings.whatsapp,
                 `Hello ${settings.brandName} — I would like to send photos for a quote request.`,
@@ -67,9 +64,9 @@ export default async function QuotePage({
               <h2 className="info-card__title">How the estimate works</h2>
               <ul className="info-card__list">
                 <li>Photos and your description are reviewed by a technician, not a salesperson.</li>
-                <li>You receive a fixed-price estimate with parts and labour separated.</li>
+                <li>You receive a fixed-price estimate in naira with parts and labour separated.</li>
                 <li>If stripping the car down reveals more, we call before touching anything else.</li>
-                <li>Estimates are valid for 30 days.</li>
+                <li>Estimates are valid for 30 days. You also get a copy by email.</li>
               </ul>
               <p className="info-card__text">
                 Prefer to book straight away? Head to{' '}

@@ -34,8 +34,8 @@ export default async function VehiclesPage() {
             <span className="line">look after.</span>
           </h1>
           <p className="lead page-head__sub">
-            Our bays handle everything from compact hatchbacks to commercial vans — petrol, diesel,
-            hybrid and electric. Here are some of the models owners bring us most.
+            From Toyota Corollas and Camrys to HiAce buses, Siennas, Highlanders and Hilux pickups —
+            the cars Lagos actually drives. Petrol, diesel, hybrid and electric all welcome.
           </p>
         </div>
       </div>

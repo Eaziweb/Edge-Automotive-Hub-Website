@@ -19,6 +19,7 @@ interface ServiceForm {
   id?: string
   title: string
   category: string
+  group: string
   icon: string
   summary: string
   description: string[]
@@ -28,22 +29,33 @@ interface ServiceForm {
   highlights: string[]
   suitableFor: string[]
   featured: boolean
+  popular: boolean
   active: boolean
   order: number
 }
 
+const GROUPS = [
+  { value: '', label: 'Auto (from icon and category)' },
+  { value: 'Diagnostics', label: 'Diagnostics' },
+  { value: 'Repairs', label: 'Repairs' },
+  { value: 'Maintenance', label: 'Maintenance' },
+  { value: 'Emergency', label: 'Emergency (red styling)' },
+]
+
 const EMPTY_FORM: ServiceForm = {
   title: '',
   category: '',
+  group: '',
   icon: 'diagnostics',
   summary: '',
   description: [''],
   image: '',
-  startingPrice: '',
+  startingPrice: 'On assessment',
   duration: '',
   highlights: [''],
   suitableFor: [''],
   featured: false,
+  popular: false,
   active: true,
   order: 10,
 }
@@ -96,15 +108,17 @@ export function ServicesManager({ initial }: { initial: Service[] }) {
       id: item.id,
       title: item.title,
       category: item.category,
+      group: item.group ?? '',
       icon: item.icon || 'diagnostics',
       summary: item.summary,
       description: item.description.length ? item.description : [''],
       image: item.image ?? '',
-      startingPrice: item.startingPrice ?? '',
+      startingPrice: item.startingPrice ?? 'On assessment',
       duration: item.duration ?? '',
       highlights: item.highlights.length ? item.highlights : [''],
       suitableFor: item.suitableFor.length ? item.suitableFor : [''],
       featured: Boolean(item.featured),
+      popular: Boolean(item.popular),
       active: item.active !== false,
       order: item.order ?? 10,
     })
@@ -147,7 +161,7 @@ export function ServicesManager({ initial }: { initial: Service[] }) {
     <>
       <AdminPageHead
         title="Services"
-        subtitle="The catalogue behind the homepage index, the services page and the booking form. Prices are “from” amounts; the final figure is quoted after diagnosis."
+        subtitle="The catalogue behind the homepage index, the services page and the booking form. Prices are set in naira; leave the price blank (or “On assessment”) when the job needs to be seen first."
       >
         <button type="button" className="btn btn-accent btn-sm" onClick={startCreate}>
           <Plus size={15} aria-hidden="true" />
@@ -218,6 +232,7 @@ export function ServicesManager({ initial }: { initial: Service[] }) {
                 <td>{item.order}</td>
                 <td>
                   <div className="adm-checks">
+                    {item.popular ? <span className="pill pill--new">Popular</span> : null}
                     {item.featured ? <span className="pill pill--new">Featured</span> : null}
                     {item.highlights.length ? (
                       <span className="pill pill--completed">{item.highlights.length} highlights</span>
@@ -327,6 +342,21 @@ export function ServicesManager({ initial }: { initial: Service[] }) {
 
           <div className="adm-grid3">
             <div className="field">
+              <label htmlFor="svc-group">Website category</label>
+              <select
+                id="svc-group"
+                className="select"
+                value={form.group}
+                onChange={(event) => update('group', event.target.value)}
+              >
+                {GROUPS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
               <label htmlFor="svc-icon">Icon</label>
               <select
                 id="svc-icon"
@@ -342,16 +372,6 @@ export function ServicesManager({ initial }: { initial: Service[] }) {
               </select>
             </div>
             <div className="field">
-              <label htmlFor="svc-price">Starting price</label>
-              <input
-                id="svc-price"
-                className="input"
-                value={form.startingPrice}
-                onChange={(event) => update('startingPrice', event.target.value)}
-                placeholder="From $129"
-              />
-            </div>
-            <div className="field">
               <label htmlFor="svc-duration">Typical time</label>
               <input
                 id="svc-duration"
@@ -361,6 +381,21 @@ export function ServicesManager({ initial }: { initial: Service[] }) {
                 placeholder="1–3 hrs"
               />
             </div>
+          </div>
+
+          <div className="field">
+            <label htmlFor="svc-price">Price in naira</label>
+            <input
+              id="svc-price"
+              className="input"
+              value={form.startingPrice}
+              onChange={(event) => update('startingPrice', event.target.value)}
+              placeholder="e.g. From ₦25,000 — leave blank for On assessment"
+            />
+            <p className="field-hint">
+              Shown as a bold price pill on the website. Type “On assessment” (or leave it blank) when
+              the price has to be confirmed after inspection.
+            </p>
           </div>
 
           <div className="field">
@@ -429,6 +464,15 @@ export function ServicesManager({ initial }: { initial: Service[] }) {
                 onChange={(event) => update('featured', event.target.checked)}
               />
               Featured
+            </label>
+            <label className="adm-check" htmlFor="svc-popular">
+              <input
+                id="svc-popular"
+                type="checkbox"
+                checked={form.popular}
+                onChange={(event) => update('popular', event.target.checked)}
+              />
+              Popular in booking form
             </label>
             <label className="adm-check" htmlFor="svc-active">
               <input

@@ -10,11 +10,9 @@ export async function POST(request: Request) {
   if (!limit.ok) return apiError('Too many uploads. Please wait a little before trying again.', 429)
 
   if (!isCloudinaryConfigured()) {
-    return apiError(
-      'Photo upload is not connected yet. Add your Cloudinary keys to enable it, or send photos on WhatsApp.',
-      503,
-      { code: 'PHOTO_UPLOAD_UNAVAILABLE' },
-    )
+    return apiError('Photo upload is temporarily unavailable. Please try again or send photos on WhatsApp.', 503, {
+      code: 'PHOTO_UPLOAD_UNAVAILABLE',
+    })
   }
 
   let form: FormData

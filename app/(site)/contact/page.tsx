@@ -40,6 +40,24 @@ export default async function ContactPage() {
             No call centre, no scripts. Reach the workshop directly — or send a message and we will
             reply within one working day.
           </p>
+          <div className="page-head__aside">
+            <a className="btn btn-accent" href={telLink(settings.phone)}>
+              <Phone size={17} aria-hidden="true" />
+              Call {settings.phone}
+            </a>
+            <a
+              className="btn btn-wa"
+              href={whatsappLink(
+                settings.whatsapp,
+                `Hello ${settings.brandName}, I'd like to ask a question about my vehicle.`,
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle size={17} aria-hidden="true" />
+              WhatsApp us
+            </a>
+          </div>
         </div>
       </div>
 

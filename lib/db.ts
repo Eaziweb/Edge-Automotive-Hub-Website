@@ -1,6 +1,13 @@
 import { MongoClient, type Db, type Document } from 'mongodb'
 import crypto from 'node:crypto'
-import { DEFAULT_FAQS, DEFAULT_REVIEWS, DEFAULT_SERVICES, DEFAULT_SETTINGS, DEFAULT_VEHICLES } from './defaults'
+import {
+  DEFAULT_FAQS,
+  DEFAULT_REVIEWS,
+  DEFAULT_SERVICES,
+  DEFAULT_SETTINGS,
+  DEFAULT_VEHICLES,
+  SETTINGS_VERSION,
+} from './defaults'
 import { MODULE_KEYS } from './admin-modules'
 import { slugify } from './format'
 
@@ -70,6 +77,11 @@ async function ensureIndexes(db: Db) {
     db.collection('quote').createIndex({ code: 1 }, { unique: true }),
     db.collection('emergency').createIndex({ code: 1 }, { unique: true }),
     db.collection('message').createIndex({ createdAt: -1 }),
+    db.collection('subscriber').createIndex({ email: 1 }, { name: 'subscriber_email_uidx', unique: true }),
+    db.collection('customerVehicle').createIndex({ userId: 1 }, { name: 'customerVehicle_userId_idx' }),
+    db.collection('notification').createIndex({ userId: 1, createdAt: -1 }, { name: 'notification_userId_idx' }),
+    db.collection('appointment').createIndex({ email: 1 }, { name: 'appointment_email_idx' }),
+    db.collection('quote').createIndex({ email: 1 }, { name: 'quote_email_idx' }),
   ]
   const results = await Promise.allSettled(tasks)
   for (const result of results) {
@@ -138,7 +150,122 @@ async function runSeed() {
     )
   }
 
+  await migrateContent(db)
   await bootstrapSuperadmin(db)
+}
+
+// Brings installations seeded by earlier releases up to the current content.
+// Runs once per database and only touches the seeded records, never admin-created ones.
+async function migrateContent(db: Db) {
+  const settingsCol = db.collection('settings')
+  const doc = (await settingsCol.findOne({ _id: 'site' as never })) as Record<string, unknown> | null
+  const version = Number(doc?.dataVersion ?? 0)
+  if (version >= SETTINGS_VERSION) return
+
+  const now = new Date().toISOString()
+  const stored = (doc ?? {}) as Record<string, Record<string, unknown> | undefined>
+
+  await settingsCol.updateOne(
+    { _id: 'site' as never },
+    {
+      $set: {
+        phone: DEFAULT_SETTINGS.phone,
+        email: DEFAULT_SETTINGS.email,
+        address: DEFAULT_SETTINGS.address,
+        mapQuery: DEFAULT_SETTINGS.mapQuery,
+        whatsapp: DEFAULT_SETTINGS.whatsapp,
+        whatsappMessage: DEFAULT_SETTINGS.whatsappMessage,
+        emergencyPhone: DEFAULT_SETTINGS.emergencyPhone,
+        emergencyNote: DEFAULT_SETTINGS.emergencyNote,
+        hoursShort: DEFAULT_SETTINGS.hoursShort,
+        hours: DEFAULT_SETTINGS.hours,
+        tagline: DEFAULT_SETTINGS.tagline,
+        announcement: DEFAULT_SETTINGS.announcement,
+        hero: DEFAULT_SETTINGS.hero,
+        marquee: DEFAULT_SETTINGS.marquee,
+        stats: DEFAULT_SETTINGS.stats,
+        why: DEFAULT_SETTINGS.why,
+        steps: DEFAULT_SETTINGS.steps,
+        about: DEFAULT_SETTINGS.about,
+        seo: DEFAULT_SETTINGS.seo,
+        booking: DEFAULT_SETTINGS.booking,
+        emergency: {
+          ...DEFAULT_SETTINGS.emergency,
+          image: stored.emergency?.image ?? DEFAULT_SETTINGS.emergency.image,
+        },
+        quote: DEFAULT_SETTINGS.quote,
+        logo: '/images/logo.svg',
+        dataVersion: SETTINGS_VERSION,
+        updatedAt: now,
+      },
+    }
+  )
+
+  const services = db.collection('service')
+  for (const seed of DEFAULT_SERVICES) {
+    await services.updateOne(
+      { slug: slugify(seed.title) },
+      {
+        $set: {
+          title: seed.title,
+          category: seed.category,
+          group: seed.group,
+          icon: seed.icon,
+          summary: seed.summary,
+          description: seed.description,
+          startingPrice: seed.startingPrice,
+          duration: seed.duration,
+          highlights: seed.highlights,
+          suitableFor: seed.suitableFor,
+          popular: seed.popular,
+          updatedAt: now,
+        },
+      },
+    )
+  }
+
+  const vehicles = db.collection('vehicle')
+  await vehicles.deleteMany({
+    slug: { $in: ['toyota-camry', 'honda-cr-v', 'ford-ranger', 'tesla-model-3', 'volkswagen-golf', 'mercedes-benz-sprinter'] },
+  })
+  for (const vehicle of DEFAULT_VEHICLES) {
+    const slug = slugify(`${vehicle.make} ${vehicle.model}`)
+    await vehicles.updateOne(
+      { slug },
+      {
+        $setOnInsert: {
+          _id: crypto.randomUUID() as never,
+          ...vehicle,
+          slug,
+          createdAt: now,
+        },
+        $set: { updatedAt: now },
+      },
+      { upsert: true },
+    )
+  }
+
+  const reviews = db.collection('review')
+  await reviews.deleteMany({ name: { $in: ['Maya R.', 'Daniel K.', 'Priya S.', 'Tom W.', 'Elena M.', 'Samuel O.'] } })
+  for (const review of DEFAULT_REVIEWS) {
+    await reviews.updateOne(
+      { name: review.name, quote: review.quote },
+      {
+        $setOnInsert: {
+          _id: crypto.randomUUID() as never,
+          ...review,
+          createdAt: now,
+          updatedAt: now,
+        },
+      },
+      { upsert: true },
+    )
+  }
+
+  const faqs = db.collection('faq')
+  for (const faq of DEFAULT_FAQS) {
+    await faqs.updateOne({ question: faq.question }, { $set: { answer: faq.answer, updatedAt: now } })
+  }
 }
 
 async function bootstrapSuperadmin(db: Db) {

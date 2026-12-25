@@ -4,8 +4,11 @@ import crypto from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { isAdminModule, MODULE_KEYS, type AdminModule } from '@/lib/admin-modules'
 import { auth } from '@/lib/auth'
+import { getSettings } from '@/lib/data'
 import { ensureSeeded, getDb } from '@/lib/db'
-import { nowIso, slugify } from '@/lib/format'
+import { adminInbox, sendMail } from '@/lib/email'
+import { formatBookingDate, formatTimeLabel, nowIso, slugify } from '@/lib/format'
+import { notifyByEmail } from '@/lib/notify'
 import { canAccess, getCurrentUser, type SessionUser } from '@/lib/session'
 import {
   adminCreateSchema,
@@ -78,8 +81,61 @@ export async function updateAppointment(
     update.adminNotes = patch.adminNotes.trim()
   }
   await ensureSeeded()
-  const result = await getDb().collection('appointment').updateOne({ _id: id as never }, { $set: update })
+  const db = getDb()
+  const result = await db.collection('appointment').updateOne({ _id: id as never }, { $set: update })
   if (!result.matchedCount) return invalidId()
+
+  if (patch.status === 'confirmed' || patch.status === 'completed') {
+    const appointment = await db.collection('appointment').findOne({ _id: id as never })
+    if (appointment) {
+      const settings = await getSettings().catch(() => null)
+      const brand = settings?.brandName ?? 'Edge Automotive Hub'
+      const email = String(appointment.email || '')
+      const when = `${formatBookingDate(String(appointment.date || ''))} at ${formatTimeLabel(String(appointment.time || ''))}`
+      const vehicle = [appointment.vehicleYear, appointment.vehicleMake, appointment.vehicleModel]
+        .filter(Boolean)
+        .join(' ')
+      const confirmed = patch.status === 'confirmed'
+      const title = confirmed ? 'Booking confirmed' : 'Service completed'
+      const body = confirmed
+        ? `Your ${appointment.serviceTitle} booking for ${when} is confirmed. Reference ${appointment.code}.`
+        : `Your ${appointment.serviceTitle} is ready for collection. Reference ${appointment.code}. Thank you for choosing ${brand}.`
+      await notifyByEmail(email || undefined, {
+        userId: appointment.userId ? String(appointment.userId) : undefined,
+        title,
+        body,
+        href: '/account',
+      })
+      if (email && settings) {
+        await sendMail({
+          to: email,
+          replyTo: adminInbox(settings.email),
+          subject: `${title} — ${appointment.code} at ${brand}`,
+          text: confirmed
+            ? [
+                `Hi ${appointment.name},`,
+                '',
+                `Great news — your ${appointment.serviceTitle} booking is confirmed for ${when}.`,
+                `Vehicle: ${vehicle}`,
+                `Reference: ${appointment.code}`,
+                '',
+                `Need to reschedule? Call ${settings.phone} or WhatsApp wa.me/${settings.whatsapp}.`,
+                `${brand} · ${settings.address}`,
+              ].join('\n')
+            : [
+                `Hi ${appointment.name},`,
+                '',
+                `Your ${appointment.serviceTitle} is complete and the ${vehicle} is ready for collection.`,
+                `Reference: ${appointment.code}`,
+                '',
+                `Your repair is backed for 12 months / 12,000 km. If anything does not feel right, call ${settings.phone}.`,
+                `${brand} · ${settings.address}`,
+              ].join('\n'),
+        })
+      }
+    }
+  }
+
   revalidatePath('/admin')
   revalidatePath('/admin/appointments')
   return { ok: true }
@@ -102,6 +158,8 @@ export async function saveService(input: unknown): Promise<ActionResult<{ id: st
   const record = {
     title: data.title,
     category: data.category,
+    group: data.group || '',
+    popular: data.popular,
     icon: data.icon || 'diagnostics',
     summary: data.summary,
     description: data.description.map((item) => item.trim()).filter(Boolean),
@@ -238,8 +296,52 @@ export async function updateQuote(
     update.estimateNotes = patch.estimateNotes.trim()
   }
   await ensureSeeded()
-  const result = await getDb().collection('quote').updateOne({ _id: id as never }, { $set: update })
+  const db = getDb()
+  const result = await db.collection('quote').updateOne({ _id: id as never }, { $set: update })
   if (!result.matchedCount) return invalidId()
+
+  if (patch.status || patch.estimate !== undefined) {
+    const quote = await db.collection('quote').findOne({ _id: id as never })
+    if (quote && quote.email) {
+      const settings = await getSettings().catch(() => null)
+      const brand = settings?.brandName ?? 'Edge Automotive Hub'
+      const email = String(quote.email)
+      const estimate = String(quote.estimate || '')
+      const isQuoted = quote.status === 'quoted' || estimate
+      if (isQuoted) {
+        const title = estimate ? `Your quote is ready — ${quote.code}` : `Quote ${quote.code} updated`
+        const body = estimate
+          ? `${quote.serviceTitle} for the ${quote.vehicle}: ${estimate}. ${quote.estimateNotes || ''}`.trim()
+          : `We have updated your quote request for the ${quote.vehicle}. Reference ${quote.code}.`
+        await notifyByEmail(email, {
+          userId: quote.userId ? String(quote.userId) : undefined,
+          title,
+          body,
+          href: '/account',
+        })
+        await sendMail({
+          to: email,
+          replyTo: adminInbox(settings?.email),
+          subject: `${title} at ${brand}`,
+          text: [
+            `Hi ${quote.name},`,
+            '',
+            `Good news — your ${quote.serviceTitle} quote is ready.`,
+            `Vehicle: ${quote.vehicle}`,
+            estimate ? `Estimate: ${estimate}` : '',
+            quote.estimateNotes || '',
+            '',
+            `Reference: ${quote.code}. This estimate is valid for 30 days.`,
+            `To accept or ask a question, call ${settings?.phone ?? ''} or reply to this email.`,
+            `${brand} · ${settings?.address ?? ''}`,
+          ]
+            .filter((line) => line !== '')
+            .join('\n'),
+        })
+      }
+    }
+  }
+
   revalidatePath('/admin')
   revalidatePath('/admin/quotes')
   return { ok: true }
@@ -278,6 +380,12 @@ export async function saveReview(input: unknown): Promise<ActionResult<{ id: str
   const data = parsed.data
   await ensureSeeded()
   const collection = getDb().collection('review')
+  if (!data.id) {
+    const total = await collection.countDocuments({})
+    if (total >= 6) {
+      return { ok: false, error: 'Up to 6 reviews can be shown. Delete or replace one before adding another.' }
+    }
+  }
   const now = nowIso()
   const record = {
     name: data.name,
@@ -559,5 +667,34 @@ export async function deleteAdmin(id: string): Promise<ActionResult> {
     db.collection('session').deleteMany({ userId: id }),
   ])
   revalidatePath('/admin/superadmin')
+  return { ok: true }
+}
+
+/* ---------------- newsletter subscribers ---------------- */
+
+export async function updateSubscriber(id: string, patch: { active?: boolean }): Promise<ActionResult> {
+  const g = await guard('subscribers')
+  if (!g.ok) return g
+  if (typeof id !== 'string' || !id) return invalidId()
+  await ensureSeeded()
+  const result = await getDb()
+    .collection('subscriber')
+    .updateOne(
+      { _id: id as never },
+      { $set: { active: Boolean(patch.active), updatedAt: nowIso() } },
+    )
+  if (!result.matchedCount) return invalidId()
+  revalidatePath('/admin/subscribers')
+  return { ok: true }
+}
+
+export async function deleteSubscriber(id: string): Promise<ActionResult> {
+  const g = await guard('subscribers')
+  if (!g.ok) return g
+  if (typeof id !== 'string' || !id) return invalidId()
+  await ensureSeeded()
+  const result = await getDb().collection('subscriber').deleteOne({ _id: id as never })
+  if (!result.deletedCount) return invalidId()
+  revalidatePath('/admin/subscribers')
   return { ok: true }
 }

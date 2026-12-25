@@ -5,6 +5,7 @@ import './globals.css'
 import './site.css'
 import './admin.css'
 import { siteUrl } from '@/lib/site-url'
+import { getLang } from '@/lib/i18n-server'
 
 const headingFont = Schibsted_Grotesk({
   subsets: ['latin'],
@@ -71,13 +72,14 @@ export const viewport: Viewport = {
 
 const installCaptureScript = `window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__edgeInstallPrompt=e;window.dispatchEvent(new Event('edge:installready'))});`
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const lang = await getLang()
   return (
-    <html lang="en" className={`${headingFont.variable} ${bodyFont.variable}`}>
+    <html lang={lang} className={`${headingFont.variable} ${bodyFont.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: installCaptureScript }} />
       </head>

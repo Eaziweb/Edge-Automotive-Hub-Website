@@ -3,16 +3,18 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
 import { getSettings } from '@/lib/data'
-import { telLink } from '@/lib/format'
+import { telLink, whatsappLink } from '@/lib/format'
 import { Reveal } from '@/components/site/Reveal'
 import { CtaBand } from '@/components/site/CtaBand'
+import { StatsBand } from '@/components/site/StatsBand'
+import { SplitHeading } from '@/components/site/SplitHeading'
 
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'About the workshop',
   description:
-    'Independent since 2012. Meet the crew, the equipment and the standard behind every diagnosis, repair and roadside call-out at Edge Automotive Hub.',
+    'Meet the crew, the equipment and the standard behind every diagnosis, repair and roadside call-out at Edge Automotive Hub in Lagos.',
 }
 
 export default async function AboutPage() {
@@ -74,30 +76,33 @@ export default async function AboutPage() {
               <a className="btn btn-ghost" href={telLink(settings.phone)}>
                 Call {settings.phone}
               </a>
+              <a
+                className="btn btn-ghost"
+                href={whatsappLink(
+                  settings.whatsapp,
+                  `Hello ${settings.brandName}, I'd like to know more about the workshop and your warranty.`,
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                WhatsApp us
+              </a>
             </div>
           </Reveal>
         </div>
       </section>
 
-      <section className="stats-band" aria-label="The workshop in numbers">
-        <div className="shell">
-          <div className="stats-grid">
-            {settings.stats.map((stat, index) => (
-              <Reveal key={`${stat.label}-${index}`} className="stat" delay={index * 70}>
-                <p className="stat__value">{stat.value}</p>
-                <p className="stat__label">{stat.label}</p>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
+      <StatsBand stats={settings.stats} />
 
       <section className="section" aria-labelledby="standards-title">
         <div className="shell why-grid">
           <Reveal className="why-intro">
-            <h2 id="standards-title" className="display display-md">
-              The promises on every invoice.
-            </h2>
+            <p className="eyebrow">The promises</p>
+            <SplitHeading
+              id="standards-title"
+              className="display display-md"
+              text="The promises on every invoice."
+            />
             <p className="lead">
               We are independent, which means we answer to you. These are the rules the whole crew
               works to, every day.

@@ -12,6 +12,7 @@ import {
   HelpCircle,
   LayoutDashboard,
   LogOut,
+  Mail,
   Menu,
   MessageSquare,
   Settings,
@@ -42,11 +43,12 @@ const MODULE_ICONS: Record<AdminModule, LucideIcon> = {
   reviews: Star,
   faqs: HelpCircle,
   messages: MessageSquare,
+  subscribers: Mail,
   content: Settings,
 }
 
 const GROUP_ORDER: { label: string; keys: (AdminModule | 'team')[] }[] = [
-  { label: 'Workshop floor', keys: ['appointments', 'quotes', 'emergency', 'messages'] },
+  { label: 'Workshop floor', keys: ['appointments', 'quotes', 'emergency', 'messages', 'subscribers'] },
   { label: 'Content', keys: ['services', 'vehicles', 'reviews', 'faqs', 'content'] },
   { label: 'Access', keys: ['team'] },
 ]

@@ -13,9 +13,19 @@
   --brand: #1e3a8a;
   --brand-deep: #172554;
   --brand-tint: #e8edf7;
+  --blue: #2563eb;
+  --blue-deep: #1d4ed8;
+  --blue-soft: #eef4ff;
+  --sky: #4cc3ff;
   --surface: #eef1f6;
+  --surface-2: #f8f9fa;
   --highlight: #ffb020;
-  --danger: #b42318;
+  --danger: #dc2626;
+  --danger-deep: #991b1b;
+  --danger-soft: #fff1f2;
+  --danger-line: #fecdd3;
+  --wa: #25d366;
+  --wa-deep: #128c4a;
   --on-brand: #ffffff;
 
   --line: #dfe4ec;

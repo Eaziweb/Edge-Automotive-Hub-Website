@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { PhoneCall } from 'lucide-react'
+import { MessageCircle, PhoneCall } from 'lucide-react'
 import { getSettings } from '@/lib/data'
 import { telLink, whatsappLink } from '@/lib/format'
 import { EmergencyForm } from '@/components/site/EmergencyForm'
@@ -20,7 +20,7 @@ export default async function EmergencyPage() {
 
   return (
     <>
-      <div className="page-head page-head--ink on-ink">
+      <div className="page-head page-head--emergency on-ink">
         <div className="shell">
           <nav aria-label="Breadcrumb">
             <ol className="crumbs">
@@ -38,12 +38,24 @@ export default async function EmergencyPage() {
             Tell us where you are and what has happened. Requests land with our dispatcher the moment
             you send them, and we call you straight back.
           </p>
-          <p className="page-head__aside">
-            <a className="btn btn-accent btn-lg" href={dispatcherTel}>
+          <div className="page-head__aside">
+            <a className="btn btn-light btn-lg" href={dispatcherTel}>
               <PhoneCall size={18} aria-hidden="true" />
               Call {settings.emergencyPhone}
             </a>
-          </p>
+            <a
+              className="btn btn-on-ink btn-lg"
+              href={whatsappLink(
+                settings.whatsapp,
+                `Hello ${settings.brandName}, I need emergency roadside assistance right now. My location is … and the problem is …`,
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle size={18} aria-hidden="true" />
+              WhatsApp roadside
+            </a>
+          </div>
         </div>
       </div>
 

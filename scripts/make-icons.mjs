@@ -7,27 +7,39 @@ const publicDir = path.join(root, 'public')
 const iconsDir = path.join(publicDir, 'icons')
 fs.mkdirSync(iconsDir, { recursive: true })
 
-const mark = `
-  <rect x="0" y="0" width="64" height="64" rx="0" fill="#1E3A8A"/>
-  <path d="M15 13 H49 V21.5 H24.5 V28 H44 V35.5 H24.5 V42 H49 V50.5 H15 Z" fill="#FFFFFF"/>
-  <rect x="15" y="54" width="34" height="3" fill="#FFB020"/>
+const defs = `
+  <defs>
+    <linearGradient id="edgeTile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b57c9"/>
+      <stop offset="1" stop-color="#0b1c45"/>
+    </linearGradient>
+  </defs>
 `
 
+const glyph = `
+  <path d="M43 8 L55 8 L36 56 L24 56 Z" fill="#4cc3ff" opacity="0.22"/>
+  <path d="M18.5 14.5 H51 L48.4 23 H28.6 L27.4 27.8 H44.8 L42.2 36.2 H24.8 L23.5 41 H50.6 L48 49.5 H16.6 Z" fill="#ffffff"/>
+  <path d="M22 52.6 H47.5 L46.6 56 H21 Z" fill="#4cc3ff"/>
+`
+
+const tile = `<rect width="64" height="64" rx="15" fill="url(#edgeTile)"/>${glyph}`
+const squareTile = `<rect width="64" height="64" fill="url(#edgeTile)"/>${glyph}`
+
 const fullSvg = (size) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64">${mark}</svg>`
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64">${defs}${tile}</svg>`
 
 const maskableSvg = (size) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 80 80">
-     <rect width="80" height="80" fill="#1E3A8A"/>
-     <g transform="translate(15 15) scale(0.78)">${mark}</g>
+     ${defs}
+     <rect width="80" height="80" fill="url(#edgeTile)"/>
+     <g transform="translate(12 12) scale(0.88)">${defs}${tile}</g>
    </svg>`
 
 const roundedSvg = (size) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64">
-     <rect width="64" height="64" rx="10" fill="#1E3A8A"/>
-     <path d="M15 13 H49 V21.5 H24.5 V28 H44 V35.5 H24.5 V42 H49 V50.5 H15 Z" fill="#FFFFFF"/>
-     <rect x="15" y="54" width="34" height="3" fill="#FFB020"/>
-   </svg>`
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64">${defs}${tile}</svg>`
+
+const solidSvg = (size) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64">${defs}${squareTile}</svg>`
 
 async function writePng(svg, file, size) {
   await sharp(Buffer.from(svg)).resize(size, size).png().toFile(file)
@@ -40,11 +52,15 @@ await writePng(maskableSvg(512), path.join(iconsDir, 'icon-maskable-512.png'), 5
 await writePng(roundedSvg(180), path.join(publicDir, 'apple-icon.png'), 180)
 await writePng(roundedSvg(96), path.join(publicDir, 'favicon-96.png'), 96)
 
-fs.writeFileSync(path.join(publicDir, 'icon.svg'), roundedSvg(64))
+fs.writeFileSync(path.join(publicDir, 'icon.svg'), solidSvg(64))
+fs.writeFileSync(path.join(publicDir, 'images', 'logo.svg'), roundedSvg(64))
 
 // Social share crop from the hero image once it exists.
-const hero = path.join(publicDir, 'images', 'hero-main.webp')
+const hero = path.join(publicDir, 'images', 'hero-workshop.webp')
 if (fs.existsSync(hero)) {
-  await sharp(hero).resize(1200, 630, { fit: 'cover', position: 'attention' }).jpeg({ quality: 82 }).toFile(path.join(publicDir, 'images', 'og.jpg'))
+  await sharp(hero)
+    .resize(1200, 630, { fit: 'cover', position: 'attention' })
+    .jpeg({ quality: 82 })
+    .toFile(path.join(publicDir, 'images', 'og.jpg'))
   console.log('wrote public/images/og.jpg')
 }

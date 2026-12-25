@@ -1,4 +1,4 @@
-export type Role = 'superadmin' | 'admin'
+export type Role = 'superadmin' | 'admin' | 'customer'
 
 export type AdminModule =
   | 'appointments'
@@ -9,7 +9,10 @@ export type AdminModule =
   | 'reviews'
   | 'faqs'
   | 'messages'
+  | 'subscribers'
   | 'content'
+
+export type ServiceGroup = 'Diagnostics' | 'Repairs' | 'Maintenance' | 'Emergency'
 
 export type AppointmentStatus = 'pending' | 'confirmed' | 'in_progress' | 'completed' | 'cancelled'
 export type QuoteStatus = 'new' | 'reviewing' | 'quoted' | 'accepted' | 'declined' | 'closed'
@@ -25,6 +28,7 @@ export interface Service extends BaseEntity {
   slug: string
   title: string
   category: string
+  group?: ServiceGroup
   icon: string
   summary: string
   description: string[]
@@ -34,6 +38,7 @@ export interface Service extends BaseEntity {
   highlights: string[]
   suitableFor: string[]
   featured: boolean
+  popular?: boolean
   active: boolean
   order: number
 }
@@ -72,6 +77,7 @@ export interface Faq extends BaseEntity {
 
 export interface Appointment extends BaseEntity {
   code: string
+  userId?: string
   name: string
   email: string
   phone: string
@@ -85,10 +91,12 @@ export interface Appointment extends BaseEntity {
   notes: string
   status: AppointmentStatus
   adminNotes: string
+  reminderSentAt?: string
 }
 
 export interface Quote extends BaseEntity {
   code: string
+  userId?: string
   name: string
   email: string
   phone: string
@@ -121,6 +129,31 @@ export interface ContactMessage extends BaseEntity {
   phone: string
   subject: string
   message: string
+  read: boolean
+}
+
+export interface Subscriber extends BaseEntity {
+  name: string
+  email: string
+  source: string
+  active: boolean
+}
+
+export interface CustomerVehicle extends BaseEntity {
+  userId: string
+  make: string
+  model: string
+  year: string
+  plate: string
+  notes: string
+}
+
+export interface AppNotification extends BaseEntity {
+  userId: string
+  email: string
+  title: string
+  body: string
+  href: string
   read: boolean
 }
 

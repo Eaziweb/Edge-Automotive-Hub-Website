@@ -3,14 +3,15 @@ import { apiError, apiOk, clientIp, readJson } from '@/lib/api'
 import { uniqueReferenceCode } from '@/lib/codes'
 import { getSettings } from '@/lib/data'
 import { ensureSeeded, getDb } from '@/lib/db'
-import { sendMail } from '@/lib/email'
-import { formatBookingDate, formatTimeLabel, nowIso } from '@/lib/format'
+import { adminInbox, sendMail } from '@/lib/email'
+import { formatBookingDate, formatTimeLabel, nowIso, telLink, whatsappLink } from '@/lib/format'
+import { notifyByEmail } from '@/lib/notify'
 import { rateLimit } from '@/lib/rate-limit'
+import { getAccountUser } from '@/lib/session'
 import { generateSlots, isOpenDay, parseDateStr, slotsForDate, todayStr } from '@/lib/slots'
 import { appointmentInputSchema, flattenIssues } from '@/lib/validation'
 
 export const dynamic = 'force-dynamic'
-
 export async function POST(request: Request) {
   const limit = rateLimit(`appointment:${clientIp(request)}`, 8)
   if (!limit.ok) return apiError('Too many requests. Please wait a few minutes or call the workshop.', 429)
@@ -75,12 +76,16 @@ export async function POST(request: Request) {
   const now = nowIso()
   const appointmentId = crypto.randomUUID()
   const serviceTitle = String(service.title ?? 'Service')
+  const account = await getAccountUser()
+  const email = input.email.toLowerCase()
+  const vehicle = [input.vehicleYear, input.vehicleMake, input.vehicleModel].filter(Boolean).join(' ')
 
   await appointments.insertOne({
     _id: appointmentId as never,
     code,
+    userId: account?.id ?? '',
     name: input.name,
-    email: input.email.toLowerCase(),
+    email,
     phone: input.phone,
     serviceId: input.serviceId,
     serviceTitle,
@@ -111,47 +116,73 @@ export async function POST(request: Request) {
   }
 
   const when = `${formatBookingDate(input.date)} at ${formatTimeLabel(input.time)}`
-  await Promise.allSettled([
-    settings.email
+  const inbox = adminInbox(settings.email)
+  const customerWhatsApp = whatsappLink(
+    settings.whatsapp,
+    `Hello ${settings.brandName}, I just booked ${serviceTitle} (ref ${code}) for ${when}. Vehicle: ${vehicle}. Please confirm my slot.`,
+  )
+
+  const [adminSent, userSent] = await Promise.all([
+    sendMail({
+      to: inbox,
+      replyTo: email || undefined,
+      subject: `New booking ${code} — ${input.name}`,
+      text: [
+        `New service booking: ${code}`,
+        `When: ${when}`,
+        `Service: ${serviceTitle}`,
+        `Customer: ${input.name} · ${input.phone}${email ? ` · ${email}` : ''}`,
+        `Vehicle: ${vehicle}`,
+        `Notes: ${input.notes || '—'}`,
+        '',
+        `Call customer: ${telLink(input.phone)}`,
+        `WhatsApp customer: ${whatsappLink(input.phone, `Hello ${input.name}, this is ${settings.brandName} about your booking ${code}.`)}`,
+        '',
+        `Manage in admin: ${process.env.BETTER_AUTH_URL ?? ''}/admin/appointments`,
+      ].join('\n'),
+    }),
+    email
       ? sendMail({
-          to: settings.email,
-          subject: `New booking ${code} — ${input.name}`,
+          to: email,
+          replyTo: inbox,
+          subject: `Booking received — ${code} at ${settings.brandName}`,
           text: [
-            `New service booking: ${code}`,
-            `When: ${when}`,
-            `Service: ${serviceTitle}`,
-            `Customer: ${input.name} · ${input.phone} · ${input.email}`,
-            `Vehicle: ${input.vehicleYear} ${input.vehicleMake} ${input.vehicleModel}`,
-            `Notes: ${input.notes || '—'}`,
+            `Hi ${input.name},`,
+            '',
+            `Thanks for booking with ${settings.brandName}. We have received your request:`,
+            `${serviceTitle} — ${when}`,
+            `Vehicle: ${vehicle}`,
+            `Reference: ${code}`,
+            '',
+            `Your slot is not confirmed until we reply — we confirm by phone, WhatsApp or email the same working day.`,
+            '',
+            `Need to change something? WhatsApp us: ${customerWhatsApp}`,
+            `Or call the workshop: ${settings.phone}`,
+            '',
+            `Find your bookings any time at ${process.env.BETTER_AUTH_URL ?? ''}/account`,
+            `${settings.brandName} · ${settings.address} · ${settings.email}`,
           ].join('\n'),
         })
       : Promise.resolve(false),
-    sendMail({
-      to: input.email,
-      subject: `Booking received — ${code} at ${settings.brandName}`,
-      text: [
-        `Hi ${input.name},`,
-        '',
-        `Thanks for booking with ${settings.brandName}. We have received your request:`,
-        `${serviceTitle} — ${when}`,
-        `Vehicle: ${input.vehicleYear} ${input.vehicleMake} ${input.vehicleModel}`,
-        '',
-        `Your reference is ${code}. We will confirm by phone or email the same working day.`,
-        '',
-        `Need to change something? Call ${settings.phone} or reply to this email.`,
-        `${settings.brandName} · ${settings.address}`,
-      ].join('\n'),
-    }),
   ])
+
+  await notifyByEmail(email || undefined, {
+    userId: account?.id,
+    title: `Booking received — ${code}`,
+    body: `${serviceTitle} on ${when}. We will confirm your slot the same working day.`,
+    href: '/account',
+  })
 
   return apiOk(
     {
       code,
+      emailed: userSent,
+      adminNotified: adminSent,
       appointment: {
         serviceTitle,
         date: input.date,
         time: input.time,
-        vehicle: `${input.vehicleYear} ${input.vehicleMake} ${input.vehicleModel}`,
+        vehicle,
       },
     },
     201,

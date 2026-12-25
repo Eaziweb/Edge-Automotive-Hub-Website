@@ -48,8 +48,9 @@ export default async function ServicesPage() {
             </div>
             <div className="section-head__aside">
               <p className="lead">
-                Filter by category, or open any service for details, timing and what is covered by
-                our 12-month warranty.
+                Search or slide through the categories, tap any service to see what is included, then
+                book it directly — or open the full page for the details behind our 12-month
+                warranty.
               </p>
             </div>
           </Reveal>

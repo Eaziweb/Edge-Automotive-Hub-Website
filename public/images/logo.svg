@@ -1,5 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Edge Automotive Hub">
-  <rect width="64" height="64" rx="6" fill="#1E3A8A"/>
-  <path d="M15 13 H49 V21.5 H24.5 V28 H44 V35.5 H24.5 V42 H49 V50.5 H15 Z" fill="#FFFFFF"/>
-  <rect x="15" y="54" width="34" height="3" fill="#FFB020"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="edgeTile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b57c9"/>
+      <stop offset="1" stop-color="#0b1c45"/>
+    </linearGradient>
+  </defs>
+<rect width="64" height="64" rx="15" fill="url(#edgeTile)"/>
+  <path d="M43 8 L55 8 L36 56 L24 56 Z" fill="#4cc3ff" opacity="0.22"/>
+  <path d="M18.5 14.5 H51 L48.4 23 H28.6 L27.4 27.8 H44.8 L42.2 36.2 H24.8 L23.5 41 H50.6 L48 49.5 H16.6 Z" fill="#ffffff"/>
+  <path d="M22 52.6 H47.5 L46.6 56 H21 Z" fill="#4cc3ff"/>
 </svg>

@@ -121,7 +121,7 @@ export function ReviewsManager({ initial }: { initial: Review[] }) {
     <>
       <AdminPageHead
         title="Reviews"
-        subtitle="Customer reviews shown in the homepage rail. Unpublish a review to hide it from the website without deleting it."
+        subtitle="Customer testimonials shown on the homepage — up to 6 at a time. Add the reviewer’s name, vehicle, service, rating, quote and date; unpublish one to hide it without deleting."
       >
         <button type="button" className="btn btn-accent btn-sm" onClick={startCreate}>
           <Plus size={15} aria-hidden="true" />

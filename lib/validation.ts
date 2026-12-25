@@ -1,21 +1,55 @@
 import { z } from 'zod'
 
-const phonePattern = /^[+()\-.\s0-9]{7,22}$/
+const phonePattern = /^[+().\s0-9-]{7,22}$/
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const trimmed = (min: number, max: number, message: string) =>
   z.string().trim().min(min, message).max(max, message)
 
+const optionalEmail = z
+  .string()
+  .trim()
+  .max(160)
+  .refine((value) => value === '' || emailPattern.test(value), 'Enter a valid email address')
+  .optional()
+  .default('')
+
 export const appointmentInputSchema = z.object({
   name: trimmed(2, 80, 'Enter your full name'),
-  email: z.email('Enter a valid email address').max(160),
+  email: optionalEmail,
   phone: z.string().trim().regex(phonePattern, 'Enter a valid phone number'),
   serviceId: z.string().trim().min(1, 'Choose a service'),
   vehicleMake: trimmed(1, 40, 'Enter the vehicle make'),
   vehicleModel: trimmed(1, 40, 'Enter the vehicle model'),
-  vehicleYear: z.string().trim().regex(/^(19|20)\d{2}$/, 'Enter a four-digit year'),
+  vehicleYear: z
+    .string()
+    .trim()
+    .refine((value) => value === '' || /^(19|20)\d{2}$/.test(value), 'Enter a four-digit year')
+    .optional()
+    .default(''),
   date: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a date'),
   time: z.string().trim().regex(/^\d{2}:\d{2}$/, 'Choose a time'),
   notes: z.string().trim().max(1200, 'Keep notes under 1200 characters').optional().default(''),
+})
+
+export const subscriberInputSchema = z.object({
+  name: trimmed(2, 80, 'Enter your first name'),
+  email: z.string().trim().max(160).regex(emailPattern, 'Enter a valid email address'),
+})
+
+export const customerVehicleSchema = z.object({
+  id: z.string().optional(),
+  make: trimmed(1, 40, 'Add the make'),
+  model: trimmed(1, 40, 'Add the model'),
+  year: z
+    .string()
+    .trim()
+    .max(4)
+    .refine((value) => value === '' || /^(19|20)\d{2}$/.test(value), 'Use a four-digit year')
+    .optional()
+    .default(''),
+  plate: z.string().trim().max(20).optional().default(''),
+  notes: z.string().trim().max(300).optional().default(''),
 })
 
 export const quoteInputSchema = z.object({
@@ -80,6 +114,7 @@ export const serviceInputSchema = z.object({
   id: z.string().optional(),
   title: trimmed(2, 80, 'Add a title'),
   category: trimmed(2, 80, 'Add a category'),
+  group: z.enum(['', 'Diagnostics', 'Repairs', 'Maintenance', 'Emergency']).optional().default(''),
   icon: z.string().trim().max(40).optional().default('diagnostics'),
   summary: trimmed(10, 400, 'Add a short summary'),
   description: z.array(z.string().trim().max(2500)).max(12).optional().default([]),
@@ -89,6 +124,7 @@ export const serviceInputSchema = z.object({
   highlights: z.array(z.string().trim().max(200)).max(12).optional().default([]),
   suitableFor: z.array(z.string().trim().max(120)).max(12).optional().default([]),
   featured: z.boolean().optional().default(false),
+  popular: z.boolean().optional().default(false),
   active: z.boolean().optional().default(true),
   order: z.coerce.number().int().min(0).max(999).optional().default(50),
 })
