@@ -850,7 +850,6 @@
   color: var(--ink);
 }
 
-.index-row__num,
 .index-row__inline-meta {
   display: none;
 }
