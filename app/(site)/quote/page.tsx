@@ -41,7 +41,7 @@ export default async function QuotePage({
             </ol>
           </nav>
           <h1 className="page-head__title display display-xl">
-            <span className="line display--outline">Request a</span>
+            <span className="line">Request a</span>
             <span className="line">quote.</span>
           </h1>
           <p className="lead page-head__sub">{settings.quote.intro}</p>

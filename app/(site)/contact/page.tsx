@@ -33,7 +33,7 @@ export default async function ContactPage() {
             </ol>
           </nav>
           <h1 className="page-head__title display display-xl">
-            <span className="line display--outline">Talk to</span>
+            <span className="line">Talk to</span>
             <span className="line">a human.</span>
           </h1>
           <p className="lead page-head__sub">

@@ -24,10 +24,9 @@ export function SiteFooter({
 }) {
   const socials = socialLinks(settings.socials)
   const year = new Date().getFullYear()
-  const word = settings.brandName.split(' ')[0] || 'EDGE'
 
   return (
-    <footer className="site-footer on-ink">
+    <footer className="site-footer">
       <div className="shell site-footer__top">
         <div className="footer-brand">
           <Link className="brand" href="/" aria-label={`${settings.brandName} — home`}>
@@ -90,10 +89,6 @@ export function SiteFooter({
           </div>
         </div>
       </div>
-
-      <p className="footer-wordmark" aria-hidden="true">
-        {word}
-      </p>
 
       <div className="shell site-footer__bottom">
         <p>

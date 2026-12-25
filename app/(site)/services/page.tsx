@@ -30,7 +30,7 @@ export default async function ServicesPage() {
             </ol>
           </nav>
           <h1 className="page-head__title display display-xl">
-            <span className="line display--outline">The full</span>
+            <span className="line">The full</span>
             <span className="line">index.</span>
           </h1>
           <p className="lead page-head__sub">
@@ -44,7 +44,6 @@ export default async function ServicesPage() {
         <div className="shell">
           <Reveal className="section-head">
             <div>
-              <p className="kicker">Service catalogue</p>
               <h2 className="display display-md section-head__title">Pick the job. We handle the rest.</h2>
             </div>
             <div className="section-head__aside">

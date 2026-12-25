@@ -42,7 +42,6 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       </a>
       <SiteHeader settings={settings} />
       <div className="site-main">
-        <div className="site-rails" aria-hidden="true" />
         <main id="main">{children}</main>
       </div>
       <SiteFooter settings={settings} services={services} />

@@ -8,10 +8,9 @@ const iconsDir = path.join(publicDir, 'icons')
 fs.mkdirSync(iconsDir, { recursive: true })
 
 const mark = `
-  <rect x="0" y="0" width="64" height="64" rx="0" fill="#111315"/>
-  <path d="M64 40 L64 58 Q64 64 58 64 L40 64 Z" fill="#F6C400"/>
-  <path d="M15 13 H49 V21.5 H24.5 V27.5 H44 V35 H24.5 V42.5 H49 V51 H15 Z" fill="#F5F3EC"/>
-  <rect x="15" y="13" width="4" height="38" fill="#F6C400"/>
+  <rect x="0" y="0" width="64" height="64" rx="0" fill="#1E3A8A"/>
+  <path d="M15 13 H49 V21.5 H24.5 V28 H44 V35.5 H24.5 V42 H49 V50.5 H15 Z" fill="#FFFFFF"/>
+  <rect x="15" y="54" width="34" height="3" fill="#FFB020"/>
 `
 
 const fullSvg = (size) =>
@@ -19,16 +18,15 @@ const fullSvg = (size) =>
 
 const maskableSvg = (size) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 80 80">
-     <rect width="80" height="80" fill="#111315"/>
+     <rect width="80" height="80" fill="#1E3A8A"/>
      <g transform="translate(15 15) scale(0.78)">${mark}</g>
    </svg>`
 
 const roundedSvg = (size) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64">
-     <rect width="64" height="64" rx="10" fill="#111315"/>
-     <path d="M64 40 L64 54 Q64 64 54 64 L40 64 Z" fill="#F6C400"/>
-     <path d="M15 13 H49 V21.5 H24.5 V27.5 H44 V35 H24.5 V42.5 H49 V51 H15 Z" fill="#F5F3EC"/>
-     <rect x="15" y="13" width="4" height="38" fill="#F6C400"/>
+     <rect width="64" height="64" rx="10" fill="#1E3A8A"/>
+     <path d="M15 13 H49 V21.5 H24.5 V28 H44 V35.5 H24.5 V42 H49 V50.5 H15 Z" fill="#FFFFFF"/>
+     <rect x="15" y="54" width="34" height="3" fill="#FFB020"/>
    </svg>`
 
 async function writePng(svg, file, size) {

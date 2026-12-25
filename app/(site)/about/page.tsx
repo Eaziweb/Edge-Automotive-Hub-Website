@@ -32,7 +32,7 @@ export default async function AboutPage() {
             </ol>
           </nav>
           <h1 className="page-head__title display display-xl">
-            <span className="line display--outline">Built on</span>
+            <span className="line">Built on</span>
             <span className="line">straight talk.</span>
           </h1>
           <p className="lead page-head__sub">{settings.tagline}</p>
@@ -55,7 +55,6 @@ export default async function AboutPage() {
           </Reveal>
 
           <Reveal delay={100}>
-            <p className="kicker">Our story</p>
             <h2 className="display display-md about-title">{about.title}</h2>
             <div className="about-body">
               {about.body.map((paragraph, index) => (
@@ -96,7 +95,6 @@ export default async function AboutPage() {
       <section className="section" aria-labelledby="standards-title">
         <div className="shell why-grid">
           <Reveal className="why-intro">
-            <p className="kicker">What we stand for</p>
             <h2 id="standards-title" className="display display-md">
               The promises on every invoice.
             </h2>
@@ -112,13 +110,8 @@ export default async function AboutPage() {
           <div className="why-list">
             {settings.why.map((item, index) => (
               <Reveal key={`${item.title}-${index}`} className="why-item" delay={index * 80}>
-                <span className="why-item__num" aria-hidden="true">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <div>
-                  <h3 className="why-item__title">{item.title}</h3>
-                  <p className="why-item__body">{item.body}</p>
-                </div>
+                <h3 className="why-item__title">{item.title}</h3>
+                <p className="why-item__body">{item.body}</p>
               </Reveal>
             ))}
           </div>

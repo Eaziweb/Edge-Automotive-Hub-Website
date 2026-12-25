@@ -444,9 +444,9 @@ export function ContentManager({ initial }: { initial: SiteSettings }) {
           </div>
         </Section>
 
-        <Section number="05" title="Scrolling ticker & numbers" hint="The dark marquee under the hero and the stats band">
+        <Section number="05" title="Specialty strip & numbers" hint="The line of specialties under the hero and the stats band">
           <TextListEditor
-            label="Ticker items"
+            label="Specialty strip items"
             hint="one phrase per line"
             value={settings.marquee}
             onChange={(value) => set('marquee', value)}

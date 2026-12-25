@@ -138,7 +138,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
 
             <aside className="detail-aside">
               <div className="booking-card">
-                <p className="kicker">Book this service</p>
+                <p className="detail-kicker">Book this service</p>
                 <h2 className="booking-card__title">
                   Reserve a bay for your {service.title.toLowerCase()}.
                 </h2>
@@ -183,7 +183,6 @@ export default async function ServiceDetailPage({ params }: PageProps) {
             <div style={{ marginTop: 'clamp(44px, 6vw, 76px)' }}>
               <Reveal className="section-head">
                 <div>
-                  <p className="kicker">Keep looking</p>
                   <h2 className="display display-md section-head__title">Related services</h2>
                 </div>
                 <div className="section-head__aside">

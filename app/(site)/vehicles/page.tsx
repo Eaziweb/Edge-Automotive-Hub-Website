@@ -30,7 +30,7 @@ export default async function VehiclesPage() {
             </ol>
           </nav>
           <h1 className="page-head__title display display-xl">
-            <span className="line display--outline">Cars we</span>
+            <span className="line">Cars we</span>
             <span className="line">look after.</span>
           </h1>
           <p className="lead page-head__sub">
@@ -44,7 +44,6 @@ export default async function VehiclesPage() {
         <div className="shell">
           <Reveal className="section-head">
             <div>
-              <p className="kicker">The forecourt</p>
               <h2 className="display display-md section-head__title">Common makes &amp; models.</h2>
             </div>
             <div className="section-head__aside">

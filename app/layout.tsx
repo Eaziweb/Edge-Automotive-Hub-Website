@@ -1,9 +1,24 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
+import { Schibsted_Grotesk, Source_Sans_3 } from 'next/font/google'
 import './globals.css'
 import './site.css'
 import './admin.css'
 import { siteUrl } from '@/lib/site-url'
+
+const headingFont = Schibsted_Grotesk({
+  subsets: ['latin'],
+  weight: ['600', '700'],
+  variable: '--font-heading',
+  display: 'swap',
+})
+
+const bodyFont = Source_Sans_3({
+  subsets: ['latin'],
+  weight: ['400', '600'],
+  variable: '--font-body',
+  display: 'swap',
+})
 
 const defaultTitle = 'Edge Automotive Hub — Car Service, Repair & 24/7 Roadside Help'
 
@@ -27,7 +42,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: 'Edge Auto',
-    statusBarStyle: 'black-translucent',
+    statusBarStyle: 'default',
   },
   openGraph: {
     type: 'website',
@@ -50,7 +65,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#111315',
+  themeColor: '#ffffff',
   colorScheme: 'light',
 }
 
@@ -62,7 +77,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${headingFont.variable} ${bodyFont.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: installCaptureScript }} />
       </head>

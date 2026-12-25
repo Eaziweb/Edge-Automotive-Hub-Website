@@ -1,8 +1,7 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { ServiceIcon } from './ServiceIcon'
 import type { Service } from '@/lib/types'
@@ -18,32 +17,8 @@ export function ServiceIndex({ services, filterable = false }: ServiceIndexProps
     [services],
   )
   const [category, setCategory] = useState('All')
-  const [preview, setPreview] = useState<Service | null>(null)
-  const previewRef = useRef<HTMLDivElement | null>(null)
 
   const visible = category === 'All' ? services : services.filter((service) => service.category === category)
-
-  const canPreview = () =>
-    typeof window !== 'undefined' && window.matchMedia('(min-width: 901px)').matches
-
-  const movePreview = (event: React.PointerEvent<HTMLAnchorElement>) => {
-    const node = previewRef.current
-    if (!node) return
-    node.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0) rotate(-2deg)`
-  }
-
-  const handleEnter = (service: Service, event: React.PointerEvent<HTMLAnchorElement>) => {
-    if (event.pointerType !== 'mouse' || !canPreview()) return
-    movePreview(event)
-    setPreview(service)
-  }
-
-  const handleMove = (event: React.PointerEvent<HTMLAnchorElement>) => {
-    if (event.pointerType !== 'mouse') return
-    movePreview(event)
-  }
-
-  const handleLeave = () => setPreview(null)
 
   return (
     <div>
@@ -55,37 +30,17 @@ export function ServiceIndex({ services, filterable = false }: ServiceIndexProps
               type="button"
               className="filter-chip"
               aria-pressed={category === item}
-              onClick={() => {
-                setCategory(item)
-                setPreview(null)
-              }}
+              onClick={() => setCategory(item)}
             >
               {item}
-              {item !== 'All' ? (
-                <span aria-hidden="true">
-                  {' '}
-                  · {services.filter((service) => service.category === item).length}
-                </span>
-              ) : null}
             </button>
           ))}
         </div>
       ) : null}
 
       <div className="index">
-        {visible.map((service, index) => (
-          <Link
-            key={service.id}
-            href={`/services/${service.slug}`}
-            className="index-row"
-            onPointerEnter={(event) => handleEnter(service, event)}
-            onPointerMove={handleMove}
-            onPointerLeave={handleLeave}
-            onBlur={handleLeave}
-          >
-            <span className="index-row__num" aria-hidden="true">
-              {String(index + 1).padStart(2, '0')}
-            </span>
+        {visible.map((service) => (
+          <Link key={service.id} href={`/services/${service.slug}`} className="index-row">
             <span className="index-row__icon" aria-hidden="true">
               <ServiceIcon name={service.icon} />
             </span>
@@ -111,23 +66,6 @@ export function ServiceIndex({ services, filterable = false }: ServiceIndexProps
             <strong>Nothing in this category yet</strong>
             <p>Choose another category or view the full catalogue.</p>
           </div>
-        ) : null}
-      </div>
-
-      <div
-        ref={previewRef}
-        className={`index-preview ${preview ? 'is-on' : ''}`}
-        aria-hidden="true"
-      >
-        {preview ? (
-          <>
-            <div className="index-preview__frame">
-              {preview.image ? (
-                <Image src={preview.image} alt="" fill sizes="286px" />
-              ) : null}
-            </div>
-            <span className="index-preview__tag">{preview.category}</span>
-          </>
         ) : null}
       </div>
     </div>

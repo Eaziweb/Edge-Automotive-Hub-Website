@@ -27,8 +27,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     'A real person answers, day or night. Flat tyres, flat batteries, fuel delivery, towing and roadside repairs.',
   hero: {
     eyebrow: 'Independent workshop · Est. 2012',
-    thinLine: 'EVERY MILE,',
-    thickLine: 'SHARPENED.',
+    thinLine: 'Every mile,',
+    thickLine: 'sharpened.',
     lead: 'Diagnostics, servicing and repairs handled by one accountable crew — quoted before we touch a bolt, and backed for 12 months.',
     image: '/images/hero-main.webp',
     detailImage: '/images/hero-detail.webp',

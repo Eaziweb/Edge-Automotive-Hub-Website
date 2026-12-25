@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
 import { getFaqs, getReviews, getServices, getSettings, getVehicles } from '@/lib/data'
@@ -32,18 +33,17 @@ export default async function HomePage() {
         <div className="shell">
           <Reveal className="section-head">
             <div>
-              <p className="kicker">01 — The catalogue</p>
               <h2 id="services-title" className="display display-md section-head__title">
                 What we put right.
               </h2>
             </div>
             <div className="section-head__aside">
               <p className="lead">
-                Ten disciplines, one roof. Every job starts with a diagnosis and a fixed quote —
-                point at the index to preview the work.
+                Ten disciplines, one roof. Every job starts with a diagnosis and a fixed quote before
+                we touch a bolt.
               </p>
               <Link className="link-arrow" href="/services">
-                Open the full index
+                See the full service index
                 <ArrowUpRight size={16} aria-hidden="true" />
               </Link>
             </div>
@@ -58,7 +58,7 @@ export default async function HomePage() {
         <div className="shell">
           <div className="stats-grid">
             {settings.stats.map((stat, index) => (
-              <Reveal key={`${stat.label}-${index}`} className="stat" delay={index * 70}>
+              <Reveal key={`${stat.label}-${index}`} className="stat" delay={index * 60}>
                 <p className="stat__value">{stat.value}</p>
                 <p className="stat__label">{stat.label}</p>
               </Reveal>
@@ -67,10 +67,9 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="section" aria-labelledby="why-title">
+      <section className="section section--surface" aria-labelledby="why-title">
         <div className="shell why-grid">
           <Reveal className="why-intro">
-            <p className="kicker">02 — Why Edge</p>
             <h2 id="why-title" className="display display-md">
               The standard we hold.
             </h2>
@@ -81,46 +80,50 @@ export default async function HomePage() {
               How the workshop runs
               <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
+            {settings.hero.image ? (
+              <div className="section-media">
+                <Image
+                  src={settings.hero.image}
+                  alt={`Technician working on a car inside the ${settings.brandName} workshop`}
+                  fill
+                  sizes="(max-width: 900px) 100vw, 45vw"
+                />
+              </div>
+            ) : null}
           </Reveal>
 
           <div className="why-list">
             {settings.why.map((item, index) => (
-              <Reveal key={`${item.title}-${index}`} className="why-item" delay={index * 80}>
-                <span className="why-item__num" aria-hidden="true">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <div>
-                  <h3 className="why-item__title">{item.title}</h3>
-                  <p className="why-item__body">{item.body}</p>
-                </div>
+              <Reveal key={`${item.title}-${index}`} className="why-item" delay={index * 60}>
+                <h3 className="why-item__title">{item.title}</h3>
+                <p className="why-item__body">{item.body}</p>
               </Reveal>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="section section--flush-top" aria-labelledby="steps-title">
+      <section className="section" aria-labelledby="steps-title">
         <div className="shell">
           <Reveal className="section-head">
             <div>
-              <p className="kicker">03 — How it works</p>
               <h2 id="steps-title" className="display display-md section-head__title">
                 Three steps, no runaround.
               </h2>
             </div>
             <div className="section-head__aside">
               <p className="lead">
-                From the first click to the handover, you always know what is happening and what
-                it costs.
+                From the first click to the handover, you always know what is happening and what it
+                costs.
               </p>
             </div>
           </Reveal>
 
           <div className="steps">
             {settings.steps.map((step, index) => (
-              <Reveal key={`${step.title}-${index}`} className="step" delay={index * 90}>
+              <Reveal key={`${step.title}-${index}`} className="step" delay={index * 70}>
                 <span className="step__num" aria-hidden="true">
-                  {String(index + 1).padStart(2, '0')}
+                  Step {index + 1}
                 </span>
                 <h3 className="step__title">{step.title}</h3>
                 <p className="step__body">{step.body}</p>
@@ -134,35 +137,34 @@ export default async function HomePage() {
 
       <EmergencyBand settings={settings} />
 
-      <section className="section" aria-labelledby="reviews-title">
+      <section className="section section--surface" aria-labelledby="reviews-title">
         <div className="shell">
           <Reveal className="section-head">
             <div>
-              <p className="kicker">04 — Word of mouth</p>
               <h2 id="reviews-title" className="display display-md section-head__title">
                 Owners talk. We listen.
               </h2>
             </div>
             <div className="section-head__aside">
-              <div className="hero__rating" style={{ marginTop: 0 }}>
+              <p className="rating-line">
                 <Stars rating={rating} />
                 <strong>{settings.hero.ratingValue}</strong>
                 <span>{settings.hero.ratingNote}</span>
-              </div>
+              </p>
               <p className="lead">
-                Unedited reviews from owners who trust us with their cars — hover the rail to pause
-                and read.
+                Unedited reviews from owners who trust us with their cars.
               </p>
             </div>
           </Reveal>
         </div>
-        <ReviewsRail reviews={reviews} />
+        <Reveal>
+          <ReviewsRail reviews={reviews} />
+        </Reveal>
       </section>
 
-      <section className="section section--flush-top" aria-labelledby="faq-title">
+      <section className="section" aria-labelledby="faq-title">
         <div className="shell faq-grid">
           <Reveal className="faq-intro">
-            <p className="kicker">05 — Questions</p>
             <h2 id="faq-title" className="display display-md">
               Straight answers.
             </h2>
@@ -170,7 +172,7 @@ export default async function HomePage() {
               The things owners ask us most. Anything else — call, message or drop by the workshop.
             </p>
             <div className="faq-intro__cta">
-              <Link className="btn btn-ink" href="/contact">
+              <Link className="btn btn-accent" href="/contact">
                 Ask a question
                 <ArrowUpRight size={16} aria-hidden="true" />
               </Link>

@@ -54,7 +54,7 @@ export default async function BookPage({
             </ol>
           </nav>
           <h1 className="page-head__title display display-xl">
-            <span className="line display--outline">Book a</span>
+            <span className="line">Book a</span>
             <span className="line">service.</span>
           </h1>
           <p className="lead page-head__sub">

@@ -31,7 +31,7 @@ export default async function EmergencyPage() {
             </ol>
           </nav>
           <h1 className="page-head__title display display-xl">
-            <span className="line display--outline">Roadside,</span>
+            <span className="line">Roadside,</span>
             <span className="line">right now.</span>
           </h1>
           <p className="lead page-head__sub">

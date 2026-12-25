@@ -1257,3 +1257,98 @@ a.adm-stat:hover {
     padding-block: 18px;
   }
 }
+
+/* ============================================================
+   Palette alignment with the public site
+   ============================================================ */
+
+.adm-sidebar,
+.login__art {
+  background: var(--brand-deep);
+}
+
+.adm-sidebar::before,
+.login__art::before {
+  display: none;
+}
+
+.adm-brand__sub {
+  letter-spacing: 0.04em;
+  text-transform: none;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.adm-nav__badge {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.adm-nav__link.is-active {
+  background: #ffffff;
+  color: var(--brand-deep);
+  border-left-color: var(--highlight);
+}
+
+.adm-nav__link.is-active .adm-nav__badge {
+  background: var(--brand-deep);
+  color: #ffffff;
+}
+
+.adm-avatar {
+  background: var(--brand);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+}
+
+.adm-topbar__toggle:hover,
+.adm-iconbtn:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+}
+
+.adm-topbar__site:hover {
+  text-decoration-color: var(--brand);
+}
+
+.adm-section__num {
+  background: var(--brand);
+  color: #ffffff;
+  letter-spacing: 0;
+  border-radius: 2px;
+}
+
+.adm-savebar {
+  border-top: 0;
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+
+.adm-savebar .adm-saved {
+  color: var(--highlight);
+}
+
+.login__art-title {
+  font-family: var(--font-head);
+  font-size: clamp(2rem, 3.6vw, 3rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-transform: none;
+}
+
+.login__art-title .thin {
+  color: #ffffff;
+  -webkit-text-stroke: 0;
+  font-weight: 700;
+}
+
+.login__art-title .thick em {
+  font-style: normal;
+  color: #ffffff;
+}
+
+.login__art-foot {
+  border-left-color: rgba(255, 255, 255, 0.4);
+}
