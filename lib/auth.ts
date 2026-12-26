@@ -2,19 +2,40 @@ import { betterAuth } from 'better-auth'
 import { mongodbAdapter } from '@better-auth/mongo-adapter'
 import { nextCookies } from 'better-auth/next-js'
 import { APIError } from 'better-auth/api'
+import { ObjectId } from 'mongodb'
 import { getDb } from './db'
 
+const env = process.env
+const toUrl = (host?: string) => (host ? `https://${host}` : undefined)
+
 const baseURL =
-  process.env.BETTER_AUTH_URL ??
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : process.env.VERCEL_URL
-      ? `https://${process.env.VERCEL_URL}`
-      : process.env.V0_RUNTIME_URL)
+  env.BETTER_AUTH_URL ??
+  toUrl(env.VERCEL_PROJECT_PRODUCTION_URL) ??
+  toUrl(env.VERCEL_URL) ??
+  env.V0_RUNTIME_URL
+
+const originCandidates =
+  env.NODE_ENV === 'development'
+    ? [
+        'http://localhost:3000',
+        env.V0_RUNTIME_URL,
+        env.V0_DEV_APP_URL,
+        env.V0_BUILD_URL,
+        env.V0_SANDBOX_URL,
+      ]
+    : [toUrl(env.VERCEL_URL), toUrl(env.VERCEL_PROJECT_PRODUCTION_URL)]
+
+const trustedOrigins = [
+  ...originCandidates,
+  ...(env.BETTER_AUTH_TRUSTED_ORIGINS?.split(',') ?? []),
+]
+  .map((origin) => origin?.trim())
+  .filter((origin): origin is string => Boolean(origin))
 
 export const auth = betterAuth({
   database: mongodbAdapter(getDb()),
   baseURL,
+  trustedOrigins,
   emailAndPassword: {
     enabled: true,
     // Customers can create their own accounts. Staff accounts are only ever
@@ -30,53 +51,27 @@ export const auth = betterAuth({
       active: { type: 'boolean', required: false, defaultValue: true, input: false },
     },
   },
-  trustedOrigins: [
-    ...(process.env.NODE_ENV === 'development'
-      ? [
-          'http://localhost:3000',
-          ...(process.env.V0_RUNTIME_URL ? [process.env.V0_RUNTIME_URL] : []),
-          ...(process.env.V0_DEV_APP_URL ? [process.env.V0_DEV_APP_URL] : []),
-          ...(process.env.V0_BUILD_URL ? [process.env.V0_BUILD_URL] : []),
-          ...(process.env.V0_SANDBOX_URL ? [process.env.V0_SANDBOX_URL] : []),
-        ]
-      : []),
-    ...(process.env.NODE_ENV === 'production'
-      ? [
-          ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
-          ...(process.env.VERCEL_PROJECT_PRODUCTION_URL
-            ? [`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`]
-            : []),
-        ]
-      : []),
-    ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS
-      ? process.env.BETTER_AUTH_TRUSTED_ORIGINS.split(',')
-          .map((origin) => origin.trim())
-          .filter(Boolean)
-      : []),
-  ],
   session: {
-    expiresIn: 60 * 60 * 24 * 7,
-    updateAge: 60 * 60 * 24,
+    expiresIn: 60 * 60 * 24 * 30, // stay signed in for 30 days
+    updateAge: 60 * 60 * 24, // extend at most once a day
   },
   databaseHooks: {
     user: {
       create: {
         before: async (user) => ({
-          data: {
-            ...user,
-            role: 'customer',
-            permissions: [],
-            active: true,
-          },
+          data: { ...user, role: 'customer', permissions: [], active: true },
         }),
       },
     },
     session: {
       create: {
         before: async (session) => {
+          // The adapter may store ids as ObjectId or string, so match both.
+          const ids: unknown[] = [session.userId]
+          if (ObjectId.isValid(session.userId)) ids.push(new ObjectId(session.userId))
           const user = await getDb()
             .collection('user')
-            .findOne({ _id: session.userId as never })
+            .findOne({ _id: { $in: ids } as never })
           if (user && user.active === false) {
             throw APIError.from('FORBIDDEN', {
               code: 'ACCOUNT_SUSPENDED',
@@ -88,15 +83,11 @@ export const auth = betterAuth({
       },
     },
   },
-  ...(process.env.NODE_ENV === 'development'
+  ...(env.NODE_ENV === 'development'
     ? {
         advanced: {
-          // Required by the cross-site v0 preview iframe. Without these
-          // attributes, login succeeds but the next request looks signed out.
-          defaultCookieAttributes: {
-            sameSite: 'none' as const,
-            secure: true,
-          },
+          // Required by the cross-site v0 preview iframe.
+          defaultCookieAttributes: { sameSite: 'none' as const, secure: true },
         },
       }
     : {}),
