@@ -1679,3 +1679,5 @@ a.adm-stat:hover {
   font-size: 0.8rem;
   color: var(--muted);
 }
+.adm-drawer__body { min-height: 0; grid-template-columns: minmax(0, 1fr); }
+.adm-photo-grid a { position: relative; display: block; }
