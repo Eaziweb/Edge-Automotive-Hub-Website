@@ -14,7 +14,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   hoursShort: 'Mon–Sat · 08:00–18:00',
   hours: 'Monday–Friday 08:00–18:00\nSaturday 08:00–16:00\nSunday Closed\nRoadside help answers 24/7',
   mapQuery: 'Lagos, Nigeria',
-  whatsapp: '2349136355052',
+  whatsapp: '+234 913 722 1410',
   whatsappMessage:
     "Hello Edge Automotive Hub — I'd like to ask about a repair for my vehicle.",
   socials: {
@@ -24,7 +24,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     x: 'https://x.com/edgeautohub',
     youtube: '',
   },
-  emergencyPhone: '+234 913 635 5052',
+  emergencyPhone: '+234 913 722 1410',
   emergencyNote:
     'A real person answers, day or night. Flat tyres, flat batteries, fuel delivery, towing and roadside repairs across Lagos.',
   hero: {
