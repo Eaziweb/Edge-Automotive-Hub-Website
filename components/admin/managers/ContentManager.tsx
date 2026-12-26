@@ -345,15 +345,6 @@ export function ContentManager({ initial }: { initial: SiteSettings }) {
         </Section>
 
         <Section number="04" title="Homepage hero" hint="The big two-tone headline, photo and floating details">
-          <div className="field">
-            <label htmlFor="set-hero-eyebrow">Eyebrow line</label>
-            <input
-              id="set-hero-eyebrow"
-              className="input"
-              value={settings.hero.eyebrow}
-              onChange={(event) => set('hero.eyebrow', event.target.value)}
-            />
-          </div>
           <div className="adm-grid2">
             <div className="field">
               <label htmlFor="set-hero-thin">Thin outlined line</label>

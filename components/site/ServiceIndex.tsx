@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useId, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ArrowUpRight, Check, ChevronDown, Clock, Search, Star } from 'lucide-react'
 import { ServiceIcon } from './ServiceIcon'
 import { SERVICE_GROUPS, isAssessment, priceLabel, resolveGroup } from '@/lib/services'
@@ -20,6 +20,8 @@ export function ServiceIndex({ services, filterable = true }: ServiceIndexProps)
   const [group, setGroup] = useState<FilterKey>('All')
   const [query, setQuery] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
+  const [focusId, setFocusId] = useState<string | null>(null)
+  const listRef = useRef<HTMLDivElement | null>(null)
   const searchId = useId()
 
   const counts = useMemo(() => {
@@ -49,6 +51,37 @@ export function ServiceIndex({ services, filterable = true }: ServiceIndexProps)
       return haystack.includes(term)
     })
   }, [services, group, query])
+
+  useEffect(() => {
+    const list = listRef.current
+    if (!list || typeof IntersectionObserver === 'undefined') return
+    if (!window.matchMedia('(max-width: 760px)').matches) return
+
+    const nodes = Array.from(list.querySelectorAll<HTMLElement>('[data-service-id]'))
+    if (!nodes.length) return
+
+    const ratios = new Map<Element, number>()
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          ratios.set(entry.target, entry.isIntersecting ? entry.intersectionRatio : 0)
+        }
+        let best: Element | null = null
+        let bestRatio = 0
+        ratios.forEach((ratio, node) => {
+          if (ratio > bestRatio) {
+            bestRatio = ratio
+            best = node
+          }
+        })
+        setFocusId(best ? (best as HTMLElement).dataset.serviceId ?? null : null)
+      },
+      { rootMargin: '-32% 0px -32% 0px', threshold: [0, 0.2, 0.4, 0.6, 0.8, 1] },
+    )
+
+    nodes.forEach((node) => observer.observe(node))
+    return () => observer.disconnect()
+  }, [visible])
 
   return (
     <div className="svc-index">
@@ -87,15 +120,17 @@ export function ServiceIndex({ services, filterable = true }: ServiceIndexProps)
         </div>
       ) : null}
 
-      <div className="svc-list">
+      <div className="svc-list" ref={listRef}>
         {visible.map((service) => {
           const open = openId === service.id
+          const focused = focusId === service.id
           const serviceGroup = resolveGroup(service)
           const emergency = serviceGroup === 'Emergency'
           return (
             <article
               key={service.id}
-              className={`svc${open ? ' is-open' : ''}${emergency ? ' svc--emergency' : ''}`}
+              data-service-id={service.id}
+              className={`svc${open ? ' is-open' : ''}${focused ? ' is-focus' : ''}${emergency ? ' svc--emergency' : ''}`}
             >
               <button
                 type="button"

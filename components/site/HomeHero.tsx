@@ -30,11 +30,6 @@ export function HomeHero({ settings, lang = 'en' }: { settings: SiteSettings; la
 
       <div className="shell hero__grid">
         <div className="hero__copy">
-          <p className="hero__eyebrow">
-            <span className="hero__eyebrow-dot" aria-hidden="true" />
-            {t(lang, hero.eyebrow)}
-          </p>
-
           <h1 className="hero__title" id="hero-title">
             <span className="hero__thin">{t(lang, hero.thinLine)}</span>
             <span className="hero__thick">{t(lang, hero.thickLine)}</span>

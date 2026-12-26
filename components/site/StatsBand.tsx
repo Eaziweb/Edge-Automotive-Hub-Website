@@ -32,7 +32,6 @@ export function StatsBand({ stats }: { stats: Stat[] }) {
   const [done, setDone] = useState(false)
   const [scoreText, setScoreText] = useState('0.0')
   const [comebackText, setComebackText] = useState('0')
-  const [trackWidth, setTrackWidth] = useState(100)
 
   const ratingValue = parseRating(stats.find((stat) => parseRating(stat.value) !== null)?.value ?? '')
   const comebackLimit = parseComeback(
@@ -77,7 +76,6 @@ export function StatsBand({ stats }: { stats: Stat[] }) {
     if (reduced) {
       setScoreText(targetScore.toFixed(1))
       setComebackText(String(limit))
-      setTrackWidth(4)
       setDone(true)
       return
     }
@@ -96,17 +94,13 @@ export function StatsBand({ stats }: { stats: Stat[] }) {
       if (comebackLimit !== null) {
         const current = fromComeback - (fromComeback - limit) * eased
         setComebackText(current <= limit + 0.08 ? String(limit) : String(Math.max(limit, Math.round(current))))
-        setTrackWidth(Math.max(4, 100 * (current / fromComeback)))
       }
 
       if (t < 1) {
         frame = requestAnimationFrame(tick)
       } else {
         if (ratingValue !== null) setScoreText(targetScore.toFixed(1))
-        if (comebackLimit !== null) {
-          setComebackText(String(limit))
-          setTrackWidth(4)
-        }
+        if (comebackLimit !== null) setComebackText(String(limit))
         setDone(true)
       }
     }
@@ -123,8 +117,9 @@ export function StatsBand({ stats }: { stats: Stat[] }) {
       className={`ledger${started ? ' is-in' : ''}${done ? ' is-done' : ''}`}
       aria-label="The workshop in numbers"
     >
-      <div className="ledger__art" aria-hidden="true">
-        <Image src="/images/wireframe-car.webp" alt="" fill sizes="(max-width: 760px) 90vw, 420px" />
+      <div className="ledger__bg" aria-hidden="true">
+        <Image src="/images/engine-bay.webp" alt="" fill sizes="100vw" className="ledger__bg-img" />
+        <span className="ledger__wash" />
       </div>
       <div className="shell">
         <div className="ledger__grid">
@@ -152,7 +147,7 @@ export function StatsBand({ stats }: { stats: Stat[] }) {
               </div>
               <p className="ledger__caption">
                 <strong>{ratingLabel}</strong>
-                <span>Counted from verified owners across Lagos.</span>
+                <span>Counted from verified owners.</span>
               </p>
             </div>
           ) : null}
@@ -166,12 +161,7 @@ export function StatsBand({ stats }: { stats: Stat[] }) {
                 <span>{comebackText}</span>
                 <span className="ledger__suffix">%</span>
               </p>
-              <div className="ledger__meter" aria-hidden="true">
-                <span className="ledger__track">
-                  <span className="ledger__track-fill" style={{ width: `${trackWidth}%` }} />
-                </span>
-                <span className="ledger__meter-note">Fewer than 1 in 100 repairs return for the same fault.</span>
-              </div>
+              <p className="ledger__meter-note">Fewer than 1 in 100 repairs return for the same fault.</p>
               <p className="ledger__caption">
                 <strong>{comebackLabel}</strong>
                 <span>Parts and labour backed for 12 months.</span>

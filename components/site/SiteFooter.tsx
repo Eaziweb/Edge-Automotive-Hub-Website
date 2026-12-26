@@ -1,11 +1,10 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowUpRight, MapPin, PhoneCall } from 'lucide-react'
-import { socialLinks } from '@/lib/socials'
 import { telLink, whatsappLink } from '@/lib/format'
 import type { Service, SiteSettings } from '@/lib/types'
 import { t, type LangCode } from '@/lib/i18n'
-import { SocialIcon, WhatsAppGlyph } from './SocialIcon'
+import { WhatsAppGlyph } from './SocialIcon'
 
 const EXPLORE = [
   { href: '/services', label: 'Service catalogue' },
@@ -26,7 +25,6 @@ export function SiteFooter({
   services: Service[]
   lang?: LangCode
 }) {
-  const socials = socialLinks(settings.socials)
   const year = new Date().getFullYear()
 
   return (
@@ -72,22 +70,6 @@ export function SiteFooter({
               <WhatsAppGlyph size={16} />
               {t(lang, 'WhatsApp us')}
             </a>
-          </div>
-          <h2 className="footer-heading footer-heading--social">{t(lang, 'Follow the workshop')}</h2>
-          <div className="footer-socials">
-            {socials.map((social) => (
-              <a
-                key={social.label}
-                className="social-chip"
-                href={social.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${settings.brandName} on ${social.label}`}
-              >
-                <SocialIcon label={social.label} />
-                <span>{social.label}</span>
-              </a>
-            ))}
           </div>
         </div>
 

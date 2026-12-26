@@ -1,21 +1,21 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
-import { Schibsted_Grotesk, Source_Sans_3 } from 'next/font/google'
+import { Fraunces, Source_Sans_3 } from 'next/font/google'
 import './globals.css'
 import './site.css'
 import './admin.css'
 import { siteUrl } from '@/lib/site-url'
 import { getLang } from '@/lib/i18n-server'
 
-const headingFont = Schibsted_Grotesk({
-  subsets: ['latin'],
-  weight: ['600', '700'],
+const headingFont = Fraunces({
+  subsets: ['latin', 'latin-ext'],
+  style: ['normal', 'italic'],
   variable: '--font-heading',
   display: 'swap',
 })
 
 const bodyFont = Source_Sans_3({
-  subsets: ['latin'],
+  subsets: ['latin', 'latin-ext'],
   weight: ['400', '600'],
   variable: '--font-body',
   display: 'swap',

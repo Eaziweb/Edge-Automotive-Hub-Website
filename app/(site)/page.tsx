@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowUpRight, Check } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { getFaqs, getReviews, getServices, getSettings, getVehicles } from '@/lib/data'
 import { HomeHero } from '@/components/site/HomeHero'
 import { Ticker } from '@/components/site/Ticker'
@@ -13,6 +13,7 @@ import { VehiclesRail } from '@/components/site/VehiclesRail'
 import { EmergencyBand } from '@/components/site/EmergencyBand'
 import { ReviewsRail } from '@/components/site/ReviewsRail'
 import { Newsletter } from '@/components/site/Newsletter'
+import { SocialBand } from '@/components/site/SocialBand'
 import { Stars } from '@/components/site/Stars'
 import { FaqAccordion } from '@/components/site/FaqAccordion'
 import { CtaBand } from '@/components/site/CtaBand'
@@ -41,7 +42,7 @@ export default async function HomePage() {
         <div className="shell">
           <Reveal className="section-head">
             <div>
-              <p className="eyebrow">What we do</p>
+              <p className="eyebrow">{t(lang, 'What we do')}</p>
               <SplitHeading
                 id="services-title"
                 className="display display-md section-head__title"
@@ -70,27 +71,19 @@ export default async function HomePage() {
       <StatsBand stats={settings.stats} />
 
       <section className="standard" aria-labelledby="why-title">
-        <div className="standard__art" aria-hidden="true">
-          <Image
-            src="/images/wireframe-car.webp"
-            alt=""
-            fill
-            sizes="(max-width: 900px) 80vw, 560px"
-          />
-        </div>
         <div className="shell standard__grid">
           <Reveal className="standard__intro">
-            <p className="eyebrow eyebrow--light">The promises</p>
+            <p className="eyebrow">{t(lang, 'The promises')}</p>
             <SplitHeading
               id="why-title"
               className="display display-md"
               text={t(lang, 'The standard we hold.')}
             />
-            <p className="lead lead--light">
+            <p className="lead">
               {t(lang, settings.tagline)}{' '}
               {t(lang, 'Every promise below is printed on your invoice, not just this page.')}
             </p>
-            <Link className="link-arrow link-arrow--light" href="/about">
+            <Link className="link-arrow" href="/about">
               {t(lang, 'How the workshop runs')}
               <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
@@ -112,9 +105,7 @@ export default async function HomePage() {
                 className="standard-item"
                 delay={index * 80}
               >
-                <span className="standard-item__node" aria-hidden="true">
-                  <Check size={15} />
-                </span>
+                <span className="standard-item__node" aria-hidden="true" />
                 <div>
                   <h3 className="standard-item__title">{item.title}</h3>
                   <p className="standard-item__body">{item.body}</p>
@@ -135,7 +126,7 @@ export default async function HomePage() {
         <div className="shell">
           <Reveal className="section-head">
             <div>
-              <p className="eyebrow">Reviews</p>
+              <p className="eyebrow">{t(lang, 'Reviews')}</p>
               <SplitHeading
                 id="reviews-title"
                 className="display display-md section-head__title"
@@ -159,12 +150,14 @@ export default async function HomePage() {
         </Reveal>
       </section>
 
+      <SocialBand settings={settings} lang={lang} />
+
       <Newsletter lang={lang} />
 
       <section className="section" aria-labelledby="faq-title">
         <div className="shell faq-grid">
           <Reveal className="faq-intro">
-            <p className="eyebrow">FAQs</p>
+            <p className="eyebrow">{t(lang, 'FAQs')}</p>
             <SplitHeading
               id="faq-title"
               className="display display-md"

@@ -48,7 +48,7 @@ export default async function AboutPage() {
               {about.image ? (
                 <Image
                   src={about.image}
-                  alt={`Inside the ${settings.brandName} workshop`}
+                  alt={`A technician working underneath a vehicle at ${settings.brandName}`}
                   fill
                   sizes="(max-width: 920px) 100vw, 46vw"
                 />

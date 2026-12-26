@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
   title: 'Service catalogue',
   description:
-    'Diagnostics, engine repairs, transmissions, brakes, climate, tyres, bodywork, inspections and 24/7 emergency recovery — browse every service with clear starting prices.',
+    'Diagnostics, engine repairs, transmissions, brakes, climate, tyres, bodywork, inspections and 24/7 emergency recovery — browse every service, with the price confirmed after assessment.',
 }
 
 export default async function ServicesPage() {
@@ -34,8 +34,8 @@ export default async function ServicesPage() {
             <span className="line">index.</span>
           </h1>
           <p className="lead page-head__sub">
-            Every job we take on — from a warning light to a full rebuild — with clear starting
-            prices, typical timings and exactly what is included.
+            Every job we take on — from a warning light to a full rebuild — with clear timings,
+            exactly what is included and a price confirmed after assessment.
           </p>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import type { Faq, Review, Service, SiteSettings, Vehicle } from './types'
 
-export const SETTINGS_VERSION = 2
+export const SETTINGS_VERSION = 3
 
 export const DEFAULT_SETTINGS: SiteSettings = {
   brandName: 'Edge Automotive Hub',
@@ -37,7 +37,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     badgeTitle: 'Our promise',
     badgeText: '12-month / 12,000 km warranty on every repair, in writing.',
     ratingValue: '4.9',
-    ratingNote: 'Owner-rated across Lagos',
+    ratingNote: 'Owner-rated by verified owners',
   },
   marquee: [
     'Diagnostics & Electrical',
@@ -94,7 +94,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
       'Our technicians are trained across petrol, diesel, hybrid and electric platforms. We invest in the same diagnostic equipment the franchised dealers use, because guesswork is expensive for you and embarrassing for us.',
       'We are independent, which means we answer to you — not to a manufacturer quota. If a repair is not worth doing, we will tell you, show you why, and help you plan for what comes next.',
     ],
-    image: '/images/workshop.webp',
+    image: '/images/about-crew.webp',
     mission:
       'Clear diagnosis, honest pricing and repairs that hold — so the only thing you think about between services is the drive.',
   },
@@ -152,7 +152,7 @@ export const DEFAULT_SERVICES: SeedService[] = [
       'From intermittent starting faults and parasitic battery drains to sensor failures, infotainment glitches and wiring repairs, our auto-electrician works to a clear diagnostic plan and talks you through what we find.',
     ],
     image: '/images/svc-diagnostics.webp',
-    startingPrice: 'From ₦25,000',
+    startingPrice: 'On assessment',
     duration: '45–90 min',
     highlights: [
       'Live Fault-Code Scan',
@@ -178,7 +178,7 @@ export const DEFAULT_SERVICES: SeedService[] = [
       'Our bays handle timing chains and belts, head gasket failures, oil leaks, turbo faults, mounts and complete rebuilds. Every engine job ends with a road test, a fluid check and a written warranty.',
     ],
     image: '/images/svc-engine.webp',
-    startingPrice: 'From ₦80,000',
+    startingPrice: 'On assessment',
     duration: '2–5 days',
     highlights: [
       'Compression and cylinder leak-down testing',
@@ -204,7 +204,7 @@ export const DEFAULT_SERVICES: SeedService[] = [
       'We service automatic and dual-clutch gearboxes, replace clutches and flywheels, refurbish driveshafts and fit differentials. Where a rebuild is not economic, we tell you straight and help source a warranted replacement.',
     ],
     image: '/images/svc-transmission.webp',
-    startingPrice: 'From ₦90,000',
+    startingPrice: 'On assessment',
     duration: '1–3 days',
     highlights: [
       'Gearbox and transmission control module scan',
@@ -230,7 +230,7 @@ export const DEFAULT_SERVICES: SeedService[] = [
       'Suspension work covers shocks and springs, control arms, bushes, bearings, ball joints and alignment checks — the difference between a car that feels tired and one that feels new again.',
     ],
     image: '/images/svc-brakes.webp',
-    startingPrice: 'From ₦35,000',
+    startingPrice: 'On assessment',
     duration: '1–3 hrs',
     highlights: [
       'Pads, discs and caliper replacement',
@@ -256,7 +256,7 @@ export const DEFAULT_SERVICES: SeedService[] = [
       'We replace compressors, condensers and evaporators, sanitise the cabin system and fit activated-carbon filters. If a compressor is failing, we will show you the readings before recommending replacement.',
     ],
     image: '/images/svc-ac.webp',
-    startingPrice: 'From ₦20,000',
+    startingPrice: 'On assessment',
     duration: '1–2 hrs',
     highlights: [
       'Leak detection and pressure testing',
@@ -282,7 +282,7 @@ export const DEFAULT_SERVICES: SeedService[] = [
       'We replace radiators, water pumps, thermostats and hoses, clean or replace injectors and fuel pumps, and fit exhaust sections and catalytic converters. Every job includes a coolant bleed and exhaust leak check.',
     ],
     image: '/images/svc-cooling.webp',
-    startingPrice: 'From ₦30,000',
+    startingPrice: 'On assessment',
     duration: '1–3 hrs',
     highlights: [
       'Cooling system pressure test and flush',
@@ -308,7 +308,7 @@ export const DEFAULT_SERVICES: SeedService[] = [
       'Wheel services include balancing, rotation, alignment checks and valve replacements. Tell us how you drive and we will recommend a tread pattern that suits Lagos roads — not the most expensive one on the shelf.',
     ],
     image: '/images/svc-tyres.webp',
-    startingPrice: 'From ₦10,000',
+    startingPrice: 'On assessment',
     duration: '30–60 min',
     highlights: [
       'All major tyre brands supplied and fitted',
@@ -360,7 +360,7 @@ export const DEFAULT_SERVICES: SeedService[] = [
       'Buying used? Our pre-purchase inspection covers mechanical, structural, electrical and road-test checks, with a photo report and a straight recommendation on whether to buy.',
     ],
     image: '/images/svc-inspection.webp',
-    startingPrice: 'From ₦18,000',
+    startingPrice: 'On assessment',
     duration: '45–60 min',
     highlights: [
       'Manufacturer and logbook servicing',
@@ -386,7 +386,7 @@ export const DEFAULT_SERVICES: SeedService[] = [
       'We cover jump-starts, tyre changes, fuel delivery, lockouts, minor roadside repairs and towing back to the workshop. If we can fix it where you are, we will — no unnecessary tow.',
     ],
     image: '/images/svc-emergency.webp',
-    startingPrice: 'From ₦20,000 call-out',
+    startingPrice: 'On assessment',
     duration: '24/7 · typical 30–45 min',
     highlights: [
       '24/7 dispatcher, every day of the year',

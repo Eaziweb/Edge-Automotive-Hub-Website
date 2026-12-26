@@ -98,6 +98,16 @@ const RAW: Record<ActiveLang, Record<string, string>> = {
       'Láti ìtẹ̀wọ́ àkọ́kọ́ dé ìfisílẹ̀, o máa ń mọ ohun tí ń ṣẹlẹ̀ àti iye tí yóò náà.',
     'Every promise below is printed on your invoice, not just this page.':
       'Gbogbo ìlérí tí ó wà nísàlẹ̀ yìí wà lórí ìwé-ẹ̀rí rẹ, kì í ṣe ojú-ìwé yìí nìkan.',
+    'What we do': 'Ohun tí a ń ṣe',
+    'The promises': 'Àwọn ìlérí',
+    'How it works': 'Bí ó ṣe ń ṣiṣẹ́',
+    Reviews: 'Àwọn àgbéwọ́n',
+    FAQs: 'Àwọn ìbéèrè tí ó wọ́pọ̀',
+    'On social': 'Lórí àwùjọ',
+    'Follow the work.': 'Tẹ̀lé iṣẹ́ náà.',
+    'Job walkthroughs, before-and-after repairs and the occasional workshop dog. Follow along on the platform you already use.':
+      'Àkọsílẹ̀ iṣẹ́, àtúnṣe kí àti lẹ́yìn, àti ajá ilé iṣẹ́ lẹ́ẹ̀kọ̀ọ̀kan. Tẹ̀lé wa lórí pẹpẹ tí o ti ń lò.',
+
   },
   ig: {
     Home: 'Ụlọ',
@@ -175,6 +185,16 @@ const RAW: Record<ActiveLang, Record<string, string>> = {
       'Site na ịpị mbụ ruo n’inyefe, ị na-ama mgbe niile ihe na-eme na ego ole ọ ga-eri.',
     'Every promise below is printed on your invoice, not just this page.':
       'Nkwa ọ bụla dị n’okpuru ebe a ka e bipụtara na akwụkwọ ọnụahịa gị, ọ bụghị naanị na ibe a.',
+    'What we do': 'Ihe anyị na-arụ',
+    'The promises': 'Nkwa ndị ahụ',
+    'How it works': 'Otu o si arụ ọrụ',
+    Reviews: 'Ntụgharị uche',
+    FAQs: 'Ajụjụ a na-ajụkarị',
+    'On social': 'Na mmekọrịta ọha',
+    'Follow the work.': 'Soro ọrụ ahụ.',
+    'Job walkthroughs, before-and-after repairs and the occasional workshop dog. Follow along on the platform you already use.':
+      'Njem ọrụ, nrụzi tupu na mgbe gasịrị, na nkịta ụlọ ọrụ oge ụfọdụ. Soro anyị na ikpo okwu ị na-eji.',
+
   },
   ha: {
     Home: 'Gida',
@@ -252,6 +272,16 @@ const RAW: Record<ActiveLang, Record<string, string>> = {
       'Daga danna na farko zuwa mika mota, koyaushe kana sane da abin da ke faruwa da kuɗin da zai ci.',
     'Every promise below is printed on your invoice, not just this page.':
       'Duk wa’adin da ke ƙasa an buga shi a kan takardar kuɗinka, ba wannan shafin kawai ba.',
+    'What we do': 'Abin da muke yi',
+    'The promises': 'Alkawuran',
+    'How it works': 'Yadda yake aiki',
+    Reviews: 'Sharhi',
+    FAQs: 'Tambayoyin da ake yawan yi',
+    'On social': 'A shafukan sada zumunta',
+    'Follow the work.': 'Bi aikin.',
+    'Job walkthroughs, before-and-after repairs and the occasional workshop dog. Follow along on the platform you already use.':
+      'Tafiye-tafiyen aiki, gyare-gyare kafin da bayan, da kare bitar lokaci-lokaci. Bi mu a dindalin da kake amfani da shi.',
+
   },
   fr: {
     Home: 'Accueil',
@@ -329,6 +359,16 @@ const RAW: Record<ActiveLang, Record<string, string>> = {
       'Du premier clic à la remise des clés, vous savez toujours ce qui se passe et ce que cela coûte.',
     'Every promise below is printed on your invoice, not just this page.':
       'Chaque promesse ci-dessous figure sur votre facture, pas seulement sur cette page.',
+    'What we do': 'Ce que nous faisons',
+    'The promises': 'Nos engagements',
+    'How it works': 'Comment ça marche',
+    Reviews: 'Avis',
+    FAQs: 'Questions fréquentes',
+    'On social': 'Sur les réseaux',
+    'Follow the work.': 'Suivez nos travaux.',
+    'Job walkthroughs, before-and-after repairs and the occasional workshop dog. Follow along on the platform you already use.':
+      'Des interventions en vidéo, des réparations avant/après et le chien de l’atelier à l’occasion. Suivez-nous sur le réseau que vous utilisez déjà.',
+
   },
 }
 
