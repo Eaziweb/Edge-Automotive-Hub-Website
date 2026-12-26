@@ -396,21 +396,23 @@ export function ContentManager({ initial }: { initial: SiteSettings }) {
           </div>
           <div className="adm-grid2">
             <div className="field">
-              <label htmlFor="set-hero-badgetitle">Job card label</label>
+              <label htmlFor="set-hero-badgetitle">Seal caption</label>
               <input
                 id="set-hero-badgetitle"
                 className="input"
                 value={settings.hero.badgeTitle}
                 onChange={(event) => set('hero.badgeTitle', event.target.value)}
+                placeholder="Workshop"
               />
             </div>
             <div className="field">
-              <label htmlFor="set-hero-badgetext">Job card heading</label>
+              <label htmlFor="set-hero-badgetext">Seal top arc</label>
               <input
                 id="set-hero-badgetext"
                 className="input"
                 value={settings.hero.badgeText}
                 onChange={(event) => set('hero.badgeText', event.target.value)}
+                placeholder="12-month warranty · Fixed quote"
               />
             </div>
             <div className="field">

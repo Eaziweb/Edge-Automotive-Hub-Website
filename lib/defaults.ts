@@ -1,6 +1,6 @@
 import type { Faq, Review, Service, SiteSettings, Vehicle } from './types'
 
-export const SETTINGS_VERSION = 6
+export const SETTINGS_VERSION = 7
 
 export const DEFAULT_SETTINGS: SiteSettings = {
   brandName: 'Edge Automotive Hub',
@@ -34,8 +34,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     lead: 'Diagnostics, servicing and repairs handled by one accountable crew — quoted before we touch a bolt, and backed for 12 months.',
     image: '/images/hero-workshop.webp',
     detailImage: '/images/engine-bay.webp',
-    badgeTitle: 'Job card',
-    badgeText: 'Every repair runs through the same four checks.',
+    badgeTitle: 'Workshop',
+    badgeText: '12-month warranty · Fixed quote',
     ratingValue: '4.9',
     ratingNote: 'Owner-rated by verified owners',
   },

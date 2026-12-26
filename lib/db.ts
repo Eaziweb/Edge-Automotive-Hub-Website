@@ -196,6 +196,10 @@ async function migrateContent(db: Db) {
     await migrateToV6(settingsCol, stored, now)
   }
 
+  if (version < 7) {
+    await migrateToV7(settingsCol, stored, now)
+  }
+
   await settingsCol.updateOne(
     { _id: 'site' as never },
     { $set: { dataVersion: SETTINGS_VERSION, updatedAt: now } },
@@ -251,6 +255,28 @@ async function migrateToV5(
       { $set: { unsubscribeToken: crypto.randomBytes(16).toString('hex') } },
     )
   }
+}
+
+async function migrateToV7(
+  settingsCol: ReturnType<Db['collection']>,
+  stored: Record<string, Record<string, unknown> | undefined>,
+  now: string,
+) {
+  // The hero job card became a certification seal. Untouched seed copy moves to
+  // the seal text; admin-written copy is left alone.
+  const hero = (stored.hero ?? {}) as Partial<typeof DEFAULT_SETTINGS.hero>
+  const nextHero: Record<string, unknown> = {}
+  if (hero.badgeTitle === 'Job card' || hero.badgeTitle === 'Our promise') {
+    nextHero.badgeTitle = DEFAULT_SETTINGS.hero.badgeTitle
+  }
+  if (hero.badgeText === 'Every repair runs through the same four checks.') {
+    nextHero.badgeText = DEFAULT_SETTINGS.hero.badgeText
+  }
+  if (Object.keys(nextHero).length === 0) return
+  await settingsCol.updateOne(
+    { _id: 'site' as never },
+    { $set: { hero: { ...hero, ...nextHero }, updatedAt: now } },
+  )
 }
 
 async function migrateToV6(
