@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
 import { getServices, getSettings } from '@/lib/data'
 import { Reveal } from '@/components/site/Reveal'
+import { PageHead } from '@/components/site/PageHead'
 import { ServiceIndex } from '@/components/site/ServiceIndex'
 import { CtaBand } from '@/components/site/CtaBand'
 
@@ -19,26 +20,17 @@ export default async function ServicesPage() {
 
   return (
     <>
-      <div className="page-head">
-        <div className="shell">
-          <nav aria-label="Breadcrumb">
-            <ol className="crumbs">
-              <li>
-                <Link href="/">Home</Link>
-              </li>
-              <li aria-current="page">Services</li>
-            </ol>
-          </nav>
-          <h1 className="page-head__title display display-xl">
+      <PageHead
+        crumbs={[{ label: 'Home', href: '/' }, { label: 'Services' }]}
+        title={
+          <>
             <span className="line">The full</span>
             <span className="line">index.</span>
-          </h1>
-          <p className="lead page-head__sub">
-            Every job we take on — from a warning light to a full rebuild — with clear timings,
-            exactly what is included and a price confirmed after assessment.
-          </p>
-        </div>
-      </div>
+          </>
+        }
+        lead="Every job we take on — from a warning light to a full rebuild — with clear timings, exactly what is included and a price confirmed after assessment."
+        art={{ src: '/images/art-services.webp', alt: 'Illustration of a mechanic holding a spanner and a cloth.' }}
+      />
 
       <section className="section">
         <div className="shell">

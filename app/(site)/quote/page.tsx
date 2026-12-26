@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { getServices, getSettings } from '@/lib/data'
 import { telLink, whatsappLink } from '@/lib/format'
 import { QuoteForm } from '@/components/site/QuoteForm'
+import { PageHead } from '@/components/site/PageHead'
 import { Reveal } from '@/components/site/Reveal'
 
 export const dynamic = 'force-dynamic'
@@ -28,23 +29,17 @@ export default async function QuotePage({
 
   return (
     <>
-      <div className="page-head">
-        <div className="shell">
-          <nav aria-label="Breadcrumb">
-            <ol className="crumbs">
-              <li>
-                <Link href="/">Home</Link>
-              </li>
-              <li aria-current="page">Request a quote</li>
-            </ol>
-          </nav>
-          <h1 className="page-head__title display display-xl">
+      <PageHead
+        crumbs={[{ label: 'Home', href: '/' }, { label: 'Request a quote' }]}
+        title={
+          <>
             <span className="line">Request a</span>
             <span className="line">quote.</span>
-          </h1>
-          <p className="lead page-head__sub">{settings.quote.intro}</p>
-        </div>
-      </div>
+          </>
+        }
+        lead={settings.quote.intro}
+        art={{ src: '/images/art-quote.webp', alt: 'Illustration of a customer photographing a car to request a quote.' }}
+      />
 
       <section className="section">
         <div className="shell form-layout">

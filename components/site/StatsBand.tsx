@@ -71,7 +71,7 @@ export function StatsBand({ stats }: { stats: Stat[] }) {
     const targetScore = ratingValue ?? 0
     const fromScore = targetScore > 0 ? Math.max(0, Math.floor(targetScore * 10) / 10 - 0.9) : 0
     const limit = comebackLimit ?? 1
-    const fromComeback = Math.max(limit + 4, 5)
+    const fromComeback = limit + 5
 
     if (reduced) {
       setScoreText(targetScore.toFixed(1))
@@ -93,7 +93,7 @@ export function StatsBand({ stats }: { stats: Stat[] }) {
       }
       if (comebackLimit !== null) {
         const current = fromComeback - (fromComeback - limit) * eased
-        setComebackText(current <= limit + 0.08 ? String(limit) : String(Math.max(limit, Math.round(current))))
+        setComebackText(String(Math.max(limit, Math.round(current))))
       }
 
       if (t < 1) {

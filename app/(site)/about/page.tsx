@@ -5,6 +5,7 @@ import { ArrowUpRight } from 'lucide-react'
 import { getSettings } from '@/lib/data'
 import { telLink, whatsappLink } from '@/lib/format'
 import { Reveal } from '@/components/site/Reveal'
+import { PageHead } from '@/components/site/PageHead'
 import { CtaBand } from '@/components/site/CtaBand'
 import { StatsBand } from '@/components/site/StatsBand'
 import { SplitHeading } from '@/components/site/SplitHeading'
@@ -23,23 +24,17 @@ export default async function AboutPage() {
 
   return (
     <>
-      <div className="page-head">
-        <div className="shell">
-          <nav aria-label="Breadcrumb">
-            <ol className="crumbs">
-              <li>
-                <Link href="/">Home</Link>
-              </li>
-              <li aria-current="page">About</li>
-            </ol>
-          </nav>
-          <h1 className="page-head__title display display-xl">
+      <PageHead
+        crumbs={[{ label: 'Home', href: '/' }, { label: 'About' }]}
+        title={
+          <>
             <span className="line">Built on</span>
             <span className="line">straight talk.</span>
-          </h1>
-          <p className="lead page-head__sub">{settings.tagline}</p>
-        </div>
-      </div>
+          </>
+        }
+        lead={settings.tagline}
+        art={{ src: '/images/art-about.webp', alt: 'Illustration of a mechanic shaking hands with a car owner in front of the workshop.' }}
+      />
 
       <section className="section">
         <div className="shell about-grid">

@@ -7,6 +7,7 @@ import { telLink, whatsappLink } from '@/lib/format'
 import { getAccountUser } from '@/lib/session'
 import { resolveGroup } from '@/lib/services'
 import { BookForm } from '@/components/site/BookForm'
+import { PageHead } from '@/components/site/PageHead'
 import { Reveal } from '@/components/site/Reveal'
 
 export const dynamic = 'force-dynamic'
@@ -63,26 +64,17 @@ export default async function BookPage({
 
   return (
     <>
-      <div className="page-head">
-        <div className="shell">
-          <nav aria-label="Breadcrumb">
-            <ol className="crumbs">
-              <li>
-                <Link href="/">Home</Link>
-              </li>
-              <li aria-current="page">Book a service</li>
-            </ol>
-          </nav>
-          <h1 className="page-head__title display display-xl">
+      <PageHead
+        crumbs={[{ label: 'Home', href: '/' }, { label: 'Book a service' }]}
+        title={
+          <>
             <span className="line">Book a</span>
             <span className="line">service.</span>
-          </h1>
-          <p className="lead page-head__sub">
-            Three quick steps: pick the job, choose an open slot, and tell us how to reach you. Year
-            and email are optional — you will get a reference code straight away.
-          </p>
-        </div>
-      </div>
+          </>
+        }
+        lead="Three quick steps: pick the job, choose an open slot, and tell us how to reach you. Year and email are optional — you will get a reference code straight away."
+        art={{ src: '/images/art-book.webp', alt: 'Illustration of a customer choosing a day on a phone calendar.' }}
+      />
 
       <section className="section">
         <div className="shell form-layout">

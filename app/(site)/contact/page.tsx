@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { Clock, Mail, MapPin, MessageCircle, Phone, TriangleAlert } from 'lucide-react'
 import { getSettings } from '@/lib/data'
 import { telLink, whatsappLink } from '@/lib/format'
 import { ContactForm } from '@/components/site/ContactForm'
+import { PageHead } from '@/components/site/PageHead'
 import { Reveal } from '@/components/site/Reveal'
 
 export const dynamic = 'force-dynamic'
@@ -22,44 +22,34 @@ export default async function ContactPage() {
 
   return (
     <>
-      <div className="page-head">
-        <div className="shell">
-          <nav aria-label="Breadcrumb">
-            <ol className="crumbs">
-              <li>
-                <Link href="/">Home</Link>
-              </li>
-              <li aria-current="page">Contact</li>
-            </ol>
-          </nav>
-          <h1 className="page-head__title display display-xl">
+      <PageHead
+        crumbs={[{ label: 'Home', href: '/' }, { label: 'Contact' }]}
+        title={
+          <>
             <span className="line">Talk to</span>
             <span className="line">a human.</span>
-          </h1>
-          <p className="lead page-head__sub">
-            No call centre, no scripts. Reach the workshop directly — or send a message and we will
-            reply within one working day.
-          </p>
-          <div className="page-head__aside">
-            <a className="btn btn-accent" href={telLink(settings.phone)}>
-              <Phone size={17} aria-hidden="true" />
-              Call {settings.phone}
-            </a>
-            <a
-              className="btn btn-wa"
-              href={whatsappLink(
-                settings.whatsapp,
-                `Hello ${settings.brandName}, I'd like to ask a question about my vehicle.`,
-              )}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <MessageCircle size={17} aria-hidden="true" />
-              WhatsApp us
-            </a>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+        lead="No call centre, no scripts. Reach the workshop directly — or send a message and we will reply within one working day."
+        art={{ src: '/images/art-contact.webp', alt: 'Illustration of a friendly workshop adviser waving while wearing a headset.' }}
+      >
+        <a className="btn btn-accent" href={telLink(settings.phone)}>
+          <Phone size={17} aria-hidden="true" />
+          Call {settings.phone}
+        </a>
+        <a
+          className="btn btn-wa"
+          href={whatsappLink(
+            settings.whatsapp,
+            `Hello ${settings.brandName}, I'd like to ask a question about my vehicle.`,
+          )}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <MessageCircle size={17} aria-hidden="true" />
+          WhatsApp us
+        </a>
+      </PageHead>
 
       <section className="section">
         <div className="shell form-layout">

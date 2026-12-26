@@ -1,5 +1,5 @@
 /* Edge Automotive Hub service worker */
-const VERSION = 'edge-v3'
+const VERSION = 'edge-v4'
 const STATIC_CACHE = `${VERSION}-static`
 const PAGE_CACHE = `${VERSION}-pages`
 const PRECACHE = [

@@ -165,6 +165,35 @@ async function migrateContent(db: Db) {
   const now = new Date().toISOString()
   const stored = (doc ?? {}) as Record<string, Record<string, unknown> | undefined>
 
+  if (version < 3) {
+    await migrateToV3(db, settingsCol, stored, now)
+  }
+
+  if (version < 4) {
+    // New model photographs for the seeded vehicle list. Only records still
+    // pointing at a bundled seed image are touched; admin uploads stay put.
+    const vehicles = db.collection('vehicle')
+    for (const vehicle of DEFAULT_VEHICLES) {
+      const slug = slugify(`${vehicle.make} ${vehicle.model}`)
+      await vehicles.updateOne(
+        { slug, image: { $regex: '^/images/veh-' } },
+        { $set: { image: vehicle.image, updatedAt: now } },
+      )
+    }
+  }
+
+  await settingsCol.updateOne(
+    { _id: 'site' as never },
+    { $set: { dataVersion: SETTINGS_VERSION, updatedAt: now } },
+  )
+}
+
+async function migrateToV3(
+  db: Db,
+  settingsCol: ReturnType<Db['collection']>,
+  stored: Record<string, Record<string, unknown> | undefined>,
+  now: string,
+) {
   await settingsCol.updateOne(
     { _id: 'site' as never },
     {
@@ -195,7 +224,7 @@ async function migrateContent(db: Db) {
         },
         quote: DEFAULT_SETTINGS.quote,
         logo: '/images/logo.svg',
-        dataVersion: SETTINGS_VERSION,
+        dataVersion: 3,
         updatedAt: now,
       },
     }
@@ -270,7 +299,14 @@ async function migrateContent(db: Db) {
 
 async function bootstrapSuperadmin(db: Db) {
   const users = db.collection<Document>('user')
-  if ((await users.countDocuments()) > 0) return
+  // Keep the workshop reachable whenever the database has no active superadmin:
+  // seed one from SUPERADMIN_EMAIL / SUPERADMIN_PASSWORD, or promote that
+  // address if it already exists as a customer account.
+  const activeSuperadmins = await users.countDocuments({
+    role: 'superadmin',
+    active: { $ne: false },
+  })
+  if (activeSuperadmins > 0) return
 
   const isProduction = process.env.NODE_ENV === 'production'
   const email = (process.env.SUPERADMIN_EMAIL || (isProduction ? '' : 'owner@edgeautomotivehub.com'))
@@ -286,11 +322,29 @@ async function bootstrapSuperadmin(db: Db) {
     return
   }
 
+  const now = new Date()
+  const existing = await users.findOne({ email })
+  if (existing) {
+    await users.updateOne(
+      { _id: existing._id },
+      {
+        $set: {
+          role: 'superadmin',
+          permissions: [...MODULE_KEYS],
+          active: true,
+          updatedAt: now,
+        },
+      },
+    )
+    await db.collection('session').deleteMany({ userId: String(existing._id) })
+    console.log('[edge] Promoted existing account to superadmin:', email)
+    return
+  }
+
   const { auth } = await import('./auth')
   const ctx = await auth.$context
   const passwordHash = await ctx.password.hash(password)
   const id = crypto.randomUUID()
-  const now = new Date()
 
   await users.insertOne({
     _id: id as never,

@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { BellRing, CalendarDays, Car, FileText } from 'lucide-react'
 import { getAccountUser } from '@/lib/session'
 import { AccountAuthForm } from '@/components/site/AccountAuthForm'
+import { PageHead } from '@/components/site/PageHead'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,26 +19,17 @@ export default async function AccountLoginPage() {
 
   return (
     <>
-      <div className="page-head">
-        <div className="shell">
-          <nav aria-label="Breadcrumb">
-            <ol className="crumbs">
-              <li>
-                <Link href="/">Home</Link>
-              </li>
-              <li aria-current="page">Sign in</li>
-            </ol>
-          </nav>
-          <h1 className="page-head__title display display-xl">
+      <PageHead
+        crumbs={[{ label: 'Home', href: '/' }, { label: 'Sign in' }]}
+        title={
+          <>
             <span className="line">Welcome</span>
             <span className="line">back.</span>
-          </h1>
-          <p className="lead page-head__sub">
-            Sign in to My garage to see your bookings, quotes, saved vehicles and service history.
-            Booking without an account still works exactly as before.
-          </p>
-        </div>
-      </div>
+          </>
+        }
+        lead="Sign in to My garage to see your bookings, quotes, saved vehicles and service history. Booking without an account still works exactly as before."
+        art={{ src: '/images/art-account.webp', alt: 'Illustration of a driver holding a car key fob and a folder of service records.' }}
+      />
 
       <section className="section">
         <div className="shell auth-grid">
