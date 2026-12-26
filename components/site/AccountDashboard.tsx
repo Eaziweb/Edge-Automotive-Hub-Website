@@ -1,65 +1,28 @@
+
 'use client'
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useMemo, useState } from 'react'
-import {
-  ArrowUpRight,
-  Bell,
-  CalendarDays,
-  Car,
-  Check,
-  Clock,
-  FileText,
-  LogOut,
-  Plus,
-  Trash2,
-  User,
-} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowUpRight, Bell, CalendarDays, Car, Check, Clock, FileText, LogOut, Plus, Trash2, User } from 'lucide-react'
+import { DetailsPopup, type PopupItem } from '@/components/site/DetailsPopup'
 import { signOut } from '@/lib/auth-client'
 import { formatBookingDate, formatDateTime, formatTimeLabel } from '@/lib/format'
 
 export interface AccountAppointment {
-  id: string
-  code: string
-  serviceTitle: string
-  date: string
-  time: string
-  vehicle: string
-  notes: string
-  status: string
-  createdAt: string
+  id: string; code: string; serviceTitle: string; date: string; time: string
+  vehicle: string; notes: string; status: string; createdAt: string
 }
-
 export interface AccountQuote {
-  id: string
-  code: string
-  vehicle: string
-  serviceTitle: string
-  status: string
-  estimate: string
-  estimateNotes: string
-  createdAt: string
+  id: string; code: string; vehicle: string; serviceTitle: string; status: string
+  estimate: string; estimateNotes: string; createdAt: string
 }
-
 export interface AccountVehicle {
-  id: string
-  make: string
-  model: string
-  year: string
-  plate: string
-  notes: string
+  id: string; make: string; model: string; year: string; plate: string; notes: string
 }
-
 export interface AccountNotification {
-  id: string
-  title: string
-  body: string
-  href: string
-  read: boolean
-  createdAt: string
+  id: string; title: string; body: string; href: string; read: boolean; createdAt: string
 }
-
 export interface AccountData {
   user: { id: string; name: string; email: string; phone: string }
   appointments: AccountAppointment[]
@@ -79,51 +42,74 @@ const TABS = [
 type TabKey = (typeof TABS)[number]['key']
 
 const STATUS_LABEL: Record<string, string> = {
-  pending: 'Pending confirmation',
-  confirmed: 'Confirmed',
-  in_progress: 'In progress',
-  completed: 'Completed',
-  cancelled: 'Cancelled',
-  new: 'New',
-  reviewing: 'Reviewing',
-  quoted: 'Quoted',
-  accepted: 'Accepted',
-  declined: 'Declined',
-  closed: 'Closed',
+  pending: 'Pending confirmation', confirmed: 'Confirmed', in_progress: 'In progress',
+  completed: 'Completed', cancelled: 'Cancelled', new: 'New', reviewing: 'Reviewing',
+  quoted: 'Quoted', accepted: 'Accepted', declined: 'Declined', closed: 'Closed',
 }
 
-function statusLabel(status: string) {
-  return STATUS_LABEL[status] ?? status.replace(/_/g, ' ')
-}
+const VEHICLE_FIELDS = [
+  ['make', 'Make', 'e.g. Toyota'],
+  ['model', 'Model', 'e.g. Camry'],
+  ['year', 'Year (optional)', 'e.g. 2016'],
+  ['plate', 'Plate number (optional)', 'e.g. LSD 123 AB'],
+  ['notes', 'Notes (optional)', 'Colour, engine, anything worth remembering'],
+] as const
 
-function statusTone(status: string) {
-  if (['confirmed', 'in_progress', 'quoted', 'accepted'].includes(status)) return 'blue'
-  if (['completed'].includes(status)) return 'green'
-  if (['pending', 'new', 'reviewing'].includes(status)) return 'amber'
-  return 'grey'
-}
+const EMPTY_VEHICLE = { make: '', model: '', year: '', plate: '', notes: '' }
 
-function DateBlock({ value }: { value: string }) {
-  const date = value ? new Date(`${value}T00:00:00`) : null
-  const valid = date && !Number.isNaN(date.getTime())
+function StatusBadge({ status }: { status: string }) {
+  const tone = ['confirmed', 'in_progress', 'quoted', 'accepted'].includes(status)
+    ? 'blue'
+    : status === 'completed'
+      ? 'green'
+      : ['pending', 'new', 'reviewing'].includes(status)
+        ? 'amber'
+        : 'grey'
   return (
-    <div className="acct-card__date" aria-hidden="true">
-      <span>{valid ? date.toLocaleDateString('en-US', { month: 'short' }) : '—'}</span>
-      <strong>{valid ? date.getDate() : '•'}</strong>
-    </div>
+    <span className={`status-pill status-pill--${tone}`}>
+      {STATUS_LABEL[status] ?? status.replace(/_/g, ' ')}
+    </span>
+  )
+}
+
+function AppointmentCard({ item, past }: { item: AccountAppointment; past?: boolean }) {
+  const date = new Date(`${item.date}T00:00:00`)
+  const valid = !Number.isNaN(date.getTime())
+  return (
+    <article className={`acct-card${past ? ' acct-card--past' : ''}`}>
+      <div className="acct-card__date" aria-hidden="true">
+        <span>{valid ? date.toLocaleDateString('en-US', { month: 'short' }) : '—'}</span>
+        <strong>{valid ? date.getDate() : '•'}</strong>
+      </div>
+      <div className="acct-card__body">
+        <div className="acct-card__top">
+          <h3>{item.serviceTitle}</h3>
+          <StatusBadge status={item.status} />
+        </div>
+        <p className="acct-card__meta">
+          <Clock size={14} aria-hidden="true" />
+          {formatBookingDate(item.date)} · {formatTimeLabel(item.time)}
+        </p>
+        <p className="acct-card__meta">
+          <Car size={14} aria-hidden="true" />
+          {item.vehicle || 'Vehicle details saved with the booking'}
+        </p>
+        {!past && item.notes ? <p className="acct-card__notes">{item.notes}</p> : null}
+        <p className="acct-card__ref">Reference {item.code}</p>
+      </div>
+    </article>
   )
 }
 
 export function AccountDashboard({ data }: { data: AccountData }) {
   const router = useRouter()
   const [tab, setTab] = useState<TabKey>('appointments')
-  const [appointments, setAppointments] = useState(data.appointments)
-  const [quotes] = useState(data.quotes)
+  const [popup, setPopup] = useState<PopupItem | null>(null)
   const [vehicles, setVehicles] = useState(data.vehicles)
   const [notifications, setNotifications] = useState(data.notifications)
   const [signingOut, setSigningOut] = useState(false)
 
-  const [vehicleForm, setVehicleForm] = useState({ make: '', model: '', year: '', plate: '', notes: '' })
+  const [vehicleForm, setVehicleForm] = useState(EMPTY_VEHICLE)
   const [vehicleErrors, setVehicleErrors] = useState<Record<string, string>>({})
   const [vehicleMessage, setVehicleMessage] = useState('')
   const [savingVehicle, setSavingVehicle] = useState(false)
@@ -134,15 +120,25 @@ export function AccountDashboard({ data }: { data: AccountData }) {
   const [profileMessage, setProfileMessage] = useState('')
   const [savingProfile, setSavingProfile] = useState(false)
 
+  const { appointments, quotes } = data
   const unread = notifications.filter((item) => !item.read).length
-  const upcoming = useMemo(
-    () => appointments.filter((item) => !['completed', 'cancelled'].includes(item.status)),
-    [appointments],
-  )
-  const history = useMemo(
-    () => appointments.filter((item) => ['completed', 'cancelled'].includes(item.status)),
-    [appointments],
-  )
+  const isDone = (status: string) => ['completed', 'cancelled'].includes(status)
+  const upcoming = appointments.filter((item) => !isDone(item.status))
+  const history = appointments.filter((item) => isDone(item.status))
+
+  // Email links such as /account?tab=quotes&quote=CODE open the right place.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const wanted = params.get('tab')
+    if (TABS.some((t) => t.key === wanted)) setTab(wanted as TabKey)
+    const code = params.get('quote')
+    if (code) setPopup({ title: `Quote ${code}`, code })
+  }, [])
+
+  function closePopup() {
+    setPopup(null)
+    window.history.replaceState(null, '', window.location.pathname)
+  }
 
   async function handleSignOut() {
     if (signingOut) return
@@ -156,23 +152,13 @@ export function AccountDashboard({ data }: { data: AccountData }) {
     router.refresh()
   }
 
-  async function refreshVehicles() {
-    try {
-      const response = await fetch('/api/account/vehicles')
-      const result = await response.json().catch(() => null)
-      if (response.ok && result?.ok) setVehicles(result.vehicles as AccountVehicle[])
-    } catch {
-      // Keep the list we already have.
-    }
-  }
-
   async function addVehicle(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (savingVehicle) return
     setVehicleMessage('')
     const next: Record<string, string> = {}
-    if (vehicleForm.make.trim().length < 1) next.make = 'Add the make.'
-    if (vehicleForm.model.trim().length < 1) next.model = 'Add the model.'
+    if (!vehicleForm.make.trim()) next.make = 'Add the make.'
+    if (!vehicleForm.model.trim()) next.model = 'Add the model.'
     if (vehicleForm.year && !/^(19|20)\d{2}$/.test(vehicleForm.year.trim())) next.year = 'Use a four-digit year.'
     setVehicleErrors(next)
     if (Object.keys(next).length > 0) return
@@ -186,13 +172,14 @@ export function AccountDashboard({ data }: { data: AccountData }) {
       })
       const result = await response.json().catch(() => null)
       if (!response.ok || !result?.ok) {
-        setVehicleErrors((result?.fields ?? {}) as Record<string, string>)
+        setVehicleErrors(result?.fields ?? {})
         setVehicleMessage(result?.error || 'We could not save that vehicle. Try again.')
         return
       }
-      setVehicleForm({ make: '', model: '', year: '', plate: '', notes: '' })
+      setVehicleForm(EMPTY_VEHICLE)
       setVehicleMessage('Vehicle saved.')
-      await refreshVehicles()
+      const list = await fetch('/api/account/vehicles').then((r) => r.json()).catch(() => null)
+      if (list?.ok) setVehicles(list.vehicles as AccountVehicle[])
       router.refresh()
     } catch {
       setVehicleMessage('Network error. Please try again.')
@@ -202,8 +189,7 @@ export function AccountDashboard({ data }: { data: AccountData }) {
   }
 
   async function removeVehicle(id: string) {
-    if (busyVehicleId) return
-    if (!window.confirm('Remove this vehicle from My garage?')) return
+    if (busyVehicleId || !window.confirm('Remove this vehicle from My garage?')) return
     setBusyVehicleId(id)
     try {
       const response = await fetch('/api/account/vehicles', {
@@ -212,6 +198,9 @@ export function AccountDashboard({ data }: { data: AccountData }) {
         body: JSON.stringify({ id }),
       })
       if (response.ok) setVehicles((previous) => previous.filter((item) => item.id !== id))
+      else setVehicleMessage('Could not remove that vehicle. Try again.')
+    } catch {
+      setVehicleMessage('Network error. Please try again.')
     } finally {
       setBusyVehicleId('')
     }
@@ -230,7 +219,7 @@ export function AccountDashboard({ data }: { data: AccountData }) {
       })
       const result = await response.json().catch(() => null)
       if (!response.ok || !result?.ok) {
-        setProfileErrors((result?.fields ?? {}) as Record<string, string>)
+        setProfileErrors(result?.fields ?? {})
         setProfileMessage(result?.error || 'We could not update your profile. Try again.')
         return
       }
@@ -246,11 +235,7 @@ export function AccountDashboard({ data }: { data: AccountData }) {
 
   async function markAllRead() {
     setNotifications((previous) => previous.map((item) => ({ ...item, read: true })))
-    try {
-      await fetch('/api/account/notifications', { method: 'POST' })
-    } catch {
-      // Optimistic update is fine; the next visit retries.
-    }
+    await fetch('/api/account/notifications', { method: 'POST' }).catch(() => {})
   }
 
   return (
@@ -277,41 +262,27 @@ export function AccountDashboard({ data }: { data: AccountData }) {
       </header>
 
       <div className="acct-stats">
-        <div className="acct-stat">
-          <span>Upcoming</span>
-          <strong>{upcoming.length}</strong>
-        </div>
-        <div className="acct-stat">
-          <span>Quotes</span>
-          <strong>{quotes.length}</strong>
-        </div>
-        <div className="acct-stat">
-          <span>Saved vehicles</span>
-          <strong>{vehicles.length}</strong>
-        </div>
-        <div className="acct-stat">
-          <span>Unread updates</span>
-          <strong>{unread}</strong>
-        </div>
+        {[
+          ['Upcoming', upcoming.length],
+          ['Quotes', quotes.length],
+          ['Saved vehicles', vehicles.length],
+          ['Unread updates', unread],
+        ].map(([label, value]) => (
+          <div className="acct-stat" key={label}>
+            <span>{label}</span>
+            <strong>{value}</strong>
+          </div>
+        ))}
       </div>
 
       <div className="acct-tabs" role="tablist" aria-label="My garage sections">
         {TABS.map(({ key, label, Icon }) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            id={`tab-${key}`}
-            aria-selected={tab === key}
-            aria-controls={`panel-${key}`}
-            className={`acct-tab${tab === key ? ' is-active' : ''}`}
-            onClick={() => setTab(key)}
-          >
+          <button key={key} type="button" role="tab" id={`tab-${key}`} aria-selected={tab === key}
+            aria-controls={`panel-${key}`} className={`acct-tab${tab === key ? ' is-active' : ''}`}
+            onClick={() => setTab(key)}>
             <Icon size={16} aria-hidden="true" />
             {label}
-            {key === 'notifications' && unread > 0 ? (
-              <span className="acct-tab__badge">{unread}</span>
-            ) : null}
+            {key === 'notifications' && unread > 0 ? <span className="acct-tab__badge">{unread}</span> : null}
           </button>
         ))}
       </div>
@@ -324,38 +295,13 @@ export function AccountDashboard({ data }: { data: AccountData }) {
               <div className="acct-empty">
                 <strong>No upcoming bookings</strong>
                 <p>When you book a service it shows up here with its reference code and status.</p>
-                <Link className="btn btn-accent btn-sm" href="/book">
-                  Book a service <ArrowUpRight size={15} aria-hidden="true" />
-                </Link>
+                <Link className="btn btn-accent btn-sm" href="/book">Book a service</Link>
               </div>
             ) : (
               <div className="acct-list">
-                {upcoming.map((item) => (
-                  <article className="acct-card" key={item.id}>
-                    <DateBlock value={item.date} />
-                    <div className="acct-card__body">
-                      <div className="acct-card__top">
-                        <h3>{item.serviceTitle}</h3>
-                        <span className={`status-pill status-pill--${statusTone(item.status)}`}>
-                          {statusLabel(item.status)}
-                        </span>
-                      </div>
-                      <p className="acct-card__meta">
-                        <Clock size={14} aria-hidden="true" />
-                        {formatBookingDate(item.date)} · {formatTimeLabel(item.time)}
-                      </p>
-                      <p className="acct-card__meta">
-                        <Car size={14} aria-hidden="true" />
-                        {item.vehicle || 'Vehicle details saved with the booking'}
-                      </p>
-                      {item.notes ? <p className="acct-card__notes">{item.notes}</p> : null}
-                      <p className="acct-card__ref">Reference {item.code}</p>
-                    </div>
-                  </article>
-                ))}
+                {upcoming.map((item) => <AppointmentCard key={item.id} item={item} />)}
               </div>
             )}
-
             <h2 className="acct-section__title acct-section__title--spaced">Service history</h2>
             {history.length === 0 ? (
               <div className="acct-empty acct-empty--quiet">
@@ -363,28 +309,7 @@ export function AccountDashboard({ data }: { data: AccountData }) {
               </div>
             ) : (
               <div className="acct-list">
-                {history.map((item) => (
-                  <article className="acct-card acct-card--past" key={item.id}>
-                    <DateBlock value={item.date} />
-                    <div className="acct-card__body">
-                      <div className="acct-card__top">
-                        <h3>{item.serviceTitle}</h3>
-                        <span className={`status-pill status-pill--${statusTone(item.status)}`}>
-                          {statusLabel(item.status)}
-                        </span>
-                      </div>
-                      <p className="acct-card__meta">
-                        <Clock size={14} aria-hidden="true" />
-                        {formatBookingDate(item.date)} · {formatTimeLabel(item.time)}
-                      </p>
-                      <p className="acct-card__meta">
-                        <Car size={14} aria-hidden="true" />
-                        {item.vehicle}
-                      </p>
-                      <p className="acct-card__ref">Reference {item.code}</p>
-                    </div>
-                  </article>
-                ))}
+                {history.map((item) => <AppointmentCard key={item.id} item={item} past />)}
               </div>
             )}
           </div>
@@ -397,9 +322,7 @@ export function AccountDashboard({ data }: { data: AccountData }) {
               <div className="acct-empty">
                 <strong>No quote requests yet</strong>
                 <p>Send photos and a description and a technician will reply with a fixed price.</p>
-                <Link className="btn btn-accent btn-sm" href="/quote">
-                  Request a quote <ArrowUpRight size={15} aria-hidden="true" />
-                </Link>
+                <Link className="btn btn-accent btn-sm" href="/quote">Request a quote</Link>
               </div>
             ) : (
               <div className="acct-list">
@@ -411,24 +334,22 @@ export function AccountDashboard({ data }: { data: AccountData }) {
                     <div className="acct-card__body">
                       <div className="acct-card__top">
                         <h3>
-                          {item.serviceTitle && item.serviceTitle !== 'Not sure yet'
-                            ? item.serviceTitle
-                            : 'Quote request'}
+                          {item.serviceTitle && item.serviceTitle !== 'Not sure yet' ? item.serviceTitle : 'Quote request'}
                         </h3>
-                        <span className={`status-pill status-pill--${statusTone(item.status)}`}>
-                          {statusLabel(item.status)}
-                        </span>
+                        <StatusBadge status={item.status} />
                       </div>
                       <p className="acct-card__meta">
                         <Car size={14} aria-hidden="true" />
                         {item.vehicle}
                       </p>
                       {item.estimate ? (
-                        <p className="acct-card__estimate">
-                          Estimate: <strong>{item.estimate}</strong>
-                        </p>
+                        <p className="acct-card__estimate">Estimate: <strong>{item.estimate}</strong></p>
                       ) : null}
                       {item.estimateNotes ? <p className="acct-card__notes">{item.estimateNotes}</p> : null}
+                      <button type="button" className="btn btn-ghost btn-sm"
+                        onClick={() => setPopup({ title: `Quote ${item.code}`, code: item.code })}>
+                        View details and photos
+                      </button>
                       <p className="acct-card__ref">
                         Reference {item.code} · sent {formatDateTime(item.createdAt)}
                       </p>
@@ -449,29 +370,21 @@ export function AccountDashboard({ data }: { data: AccountData }) {
               </div>
             ) : (
               <div className="acct-list acct-list--vehicles">
-                {vehicles.map((vehicle) => (
-                  <article className="acct-card acct-card--vehicle" key={vehicle.id}>
+                {vehicles.map((v) => (
+                  <article className="acct-card acct-card--vehicle" key={v.id}>
                     <div className="acct-card__date acct-card__date--doc" aria-hidden="true">
                       <Car size={20} />
                     </div>
                     <div className="acct-card__body">
                       <div className="acct-card__top">
-                        <h3>
-                          {vehicle.year ? `${vehicle.year} ` : ''}
-                          {vehicle.make} {vehicle.model}
-                        </h3>
-                        <button
-                          type="button"
-                          className="acct-iconbtn"
-                          aria-label={`Remove ${vehicle.make} ${vehicle.model}`}
-                          onClick={() => removeVehicle(vehicle.id)}
-                          disabled={busyVehicleId === vehicle.id}
-                        >
+                        <h3>{v.year} {v.make} {v.model}</h3>
+                        <button type="button" className="acct-iconbtn" aria-label={`Remove ${v.make} ${v.model}`}
+                          onClick={() => removeVehicle(v.id)} disabled={busyVehicleId === v.id}>
                           <Trash2 size={15} aria-hidden="true" />
                         </button>
                       </div>
-                      {vehicle.plate ? <p className="acct-card__meta">Plate · {vehicle.plate}</p> : null}
-                      {vehicle.notes ? <p className="acct-card__notes">{vehicle.notes}</p> : null}
+                      {v.plate ? <p className="acct-card__meta">Plate · {v.plate}</p> : null}
+                      {v.notes ? <p className="acct-card__notes">{v.notes}</p> : null}
                     </div>
                   </article>
                 ))}
@@ -483,75 +396,18 @@ export function AccountDashboard({ data }: { data: AccountData }) {
                 <Plus size={16} aria-hidden="true" /> Add a vehicle
               </h3>
               <div className="acct-form__grid">
-                <div className="field">
-                  <label htmlFor="veh-make">Make</label>
-                  <input
-                    id="veh-make"
-                    className="input"
-                    value={vehicleForm.make}
-                    aria-invalid={Boolean(vehicleErrors.make)}
-                    onChange={(event) => setVehicleForm({ ...vehicleForm, make: event.target.value })}
-                    placeholder="e.g. Toyota"
-                  />
-                  {vehicleErrors.make ? <p className="field-error">{vehicleErrors.make}</p> : null}
-                </div>
-                <div className="field">
-                  <label htmlFor="veh-model">Model</label>
-                  <input
-                    id="veh-model"
-                    className="input"
-                    value={vehicleForm.model}
-                    aria-invalid={Boolean(vehicleErrors.model)}
-                    onChange={(event) => setVehicleForm({ ...vehicleForm, model: event.target.value })}
-                    placeholder="e.g. Camry"
-                  />
-                  {vehicleErrors.model ? <p className="field-error">{vehicleErrors.model}</p> : null}
-                </div>
-                <div className="field">
-                  <label htmlFor="veh-year">
-                    Year <span className="field-hint">(optional)</span>
-                  </label>
-                  <input
-                    id="veh-year"
-                    className="input"
-                    inputMode="numeric"
-                    value={vehicleForm.year}
-                    aria-invalid={Boolean(vehicleErrors.year)}
-                    onChange={(event) => setVehicleForm({ ...vehicleForm, year: event.target.value })}
-                    placeholder="e.g. 2016"
-                  />
-                  {vehicleErrors.year ? <p className="field-error">{vehicleErrors.year}</p> : null}
-                </div>
-                <div className="field">
-                  <label htmlFor="veh-plate">
-                    Plate number <span className="field-hint">(optional)</span>
-                  </label>
-                  <input
-                    id="veh-plate"
-                    className="input"
-                    value={vehicleForm.plate}
-                    onChange={(event) => setVehicleForm({ ...vehicleForm, plate: event.target.value })}
-                    placeholder="e.g. LSD 123 AB"
-                  />
-                </div>
-                <div className="field acct-form__wide">
-                  <label htmlFor="veh-notes">
-                    Notes <span className="field-hint">(optional)</span>
-                  </label>
-                  <input
-                    id="veh-notes"
-                    className="input"
-                    value={vehicleForm.notes}
-                    onChange={(event) => setVehicleForm({ ...vehicleForm, notes: event.target.value })}
-                    placeholder="Colour, engine, anything worth remembering"
-                  />
-                </div>
+                {VEHICLE_FIELDS.map(([key, label, placeholder]) => (
+                  <div className={`field${key === 'notes' ? ' acct-form__wide' : ''}`} key={key}>
+                    <label htmlFor={`veh-${key}`}>{label}</label>
+                    <input id={`veh-${key}`} className="input" placeholder={placeholder}
+                      inputMode={key === 'year' ? 'numeric' : undefined} value={vehicleForm[key]}
+                      aria-invalid={Boolean(vehicleErrors[key])}
+                      onChange={(e) => setVehicleForm({ ...vehicleForm, [key]: e.target.value })} />
+                    {vehicleErrors[key] ? <p className="field-error">{vehicleErrors[key]}</p> : null}
+                  </div>
+                ))}
               </div>
-              {vehicleMessage ? (
-                <p className="form-note" role="status">
-                  {vehicleMessage}
-                </p>
-              ) : null}
+              {vehicleMessage ? <p className="form-note" role="status">{vehicleMessage}</p> : null}
               <button type="submit" className="btn btn-accent" aria-busy={savingVehicle} disabled={savingVehicle}>
                 {savingVehicle ? 'Saving…' : 'Save vehicle'}
               </button>
@@ -573,9 +429,7 @@ export function AccountDashboard({ data }: { data: AccountData }) {
             {notifications.length === 0 ? (
               <div className="acct-empty">
                 <strong>Nothing yet</strong>
-                <p>
-                  Booking confirmations, quote updates and service reminders will appear here.
-                </p>
+                <p>Booking confirmations, quote updates and service reminders will appear here.</p>
               </div>
             ) : (
               <ul className="acct-notes">
@@ -587,11 +441,10 @@ export function AccountDashboard({ data }: { data: AccountData }) {
                       <p className="acct-note__body">{item.body}</p>
                       <p className="acct-note__time">{formatDateTime(item.createdAt)}</p>
                     </div>
-                    {item.href ? (
-                      <Link className="acct-note__link" href={item.href}>
-                        Open <ArrowUpRight size={14} aria-hidden="true" />
-                      </Link>
-                    ) : null}
+                    <button type="button" className="btn btn-ghost btn-sm"
+                      onClick={() => setPopup({ title: item.title, body: item.body })}>
+                      Open
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -606,14 +459,9 @@ export function AccountDashboard({ data }: { data: AccountData }) {
               <div className="acct-form__grid">
                 <div className="field">
                   <label htmlFor="profile-name">Full name</label>
-                  <input
-                    id="profile-name"
-                    className="input"
-                    value={profile.name}
-                    autoComplete="name"
+                  <input id="profile-name" className="input" value={profile.name} autoComplete="name"
                     aria-invalid={Boolean(profileErrors.name)}
-                    onChange={(event) => setProfile({ ...profile, name: event.target.value })}
-                  />
+                    onChange={(e) => setProfile({ ...profile, name: e.target.value })} />
                   {profileErrors.name ? <p className="field-error">{profileErrors.name}</p> : null}
                 </div>
                 <div className="field">
@@ -622,27 +470,14 @@ export function AccountDashboard({ data }: { data: AccountData }) {
                   <p className="field-hint">Contact the workshop if you need to change your email.</p>
                 </div>
                 <div className="field">
-                  <label htmlFor="profile-phone">
-                    Phone <span className="field-hint">(optional)</span>
-                  </label>
-                  <input
-                    id="profile-phone"
-                    className="input"
-                    type="tel"
-                    value={profile.phone}
-                    autoComplete="tel"
-                    aria-invalid={Boolean(profileErrors.phone)}
-                    onChange={(event) => setProfile({ ...profile, phone: event.target.value })}
-                    placeholder="+234 …"
-                  />
+                  <label htmlFor="profile-phone">Phone (optional)</label>
+                  <input id="profile-phone" className="input" type="tel" value={profile.phone} autoComplete="tel"
+                    placeholder="+234 …" aria-invalid={Boolean(profileErrors.phone)}
+                    onChange={(e) => setProfile({ ...profile, phone: e.target.value })} />
                   {profileErrors.phone ? <p className="field-error">{profileErrors.phone}</p> : null}
                 </div>
               </div>
-              {profileMessage ? (
-                <p className="form-note" role="status">
-                  {profileMessage}
-                </p>
-              ) : null}
+              {profileMessage ? <p className="form-note" role="status">{profileMessage}</p> : null}
               <button type="submit" className="btn btn-accent" aria-busy={savingProfile} disabled={savingProfile}>
                 {savingProfile ? 'Saving…' : 'Save profile'}
               </button>
@@ -650,6 +485,8 @@ export function AccountDashboard({ data }: { data: AccountData }) {
           </div>
         ) : null}
       </div>
+
+      {popup ? <DetailsPopup item={popup} onClose={closePopup} /> : null}
     </div>
   )
 }
