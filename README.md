@@ -12,6 +12,7 @@ automotive workshop. Built with Next.js 16 (App Router), Better Auth and MongoDB
 
 ## 1. Quick start (local)
 
+
 Requirements: Node.js 20+ and `pnpm` (the repo pins `pnpm@12.3.4`; `corepack enable` works).
 
 ```bash
