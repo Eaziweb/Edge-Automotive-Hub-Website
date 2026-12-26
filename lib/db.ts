@@ -192,6 +192,10 @@ async function migrateContent(db: Db) {
     await migrateToV5(db, settingsCol, stored, now)
   }
 
+  if (version < 6) {
+    await migrateToV6(settingsCol, stored, now)
+  }
+
   await settingsCol.updateOne(
     { _id: 'site' as never },
     { $set: { dataVersion: SETTINGS_VERSION, updatedAt: now } },
@@ -247,6 +251,26 @@ async function migrateToV5(
       { $set: { unsubscribeToken: crypto.randomBytes(16).toString('hex') } },
     )
   }
+}
+
+async function migrateToV6(
+  settingsCol: ReturnType<Db['collection']>,
+  stored: Record<string, Record<string, unknown> | undefined>,
+  now: string,
+) {
+  // The hero side box used to hold the warranty badge. Only untouched seed copy
+  // is swapped for the job-card defaults; admin-written text stays as it is.
+  const hero = (stored.hero ?? {}) as Partial<typeof DEFAULT_SETTINGS.hero>
+  const nextHero: Record<string, unknown> = {}
+  if (hero.badgeTitle === 'Our promise') nextHero.badgeTitle = DEFAULT_SETTINGS.hero.badgeTitle
+  if (hero.badgeText === '12-month / 12,000 km warranty on every repair, in writing.') {
+    nextHero.badgeText = DEFAULT_SETTINGS.hero.badgeText
+  }
+  if (Object.keys(nextHero).length === 0) return
+  await settingsCol.updateOne(
+    { _id: 'site' as never },
+    { $set: { hero: { ...hero, ...nextHero }, updatedAt: now } },
+  )
 }
 
 async function migrateToV3(

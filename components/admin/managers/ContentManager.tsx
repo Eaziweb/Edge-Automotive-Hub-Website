@@ -396,7 +396,7 @@ export function ContentManager({ initial }: { initial: SiteSettings }) {
           </div>
           <div className="adm-grid2">
             <div className="field">
-              <label htmlFor="set-hero-badgetitle">Overlay badge label</label>
+              <label htmlFor="set-hero-badgetitle">Job card label</label>
               <input
                 id="set-hero-badgetitle"
                 className="input"
@@ -405,7 +405,7 @@ export function ContentManager({ initial }: { initial: SiteSettings }) {
               />
             </div>
             <div className="field">
-              <label htmlFor="set-hero-badgetext">Overlay badge text</label>
+              <label htmlFor="set-hero-badgetext">Job card heading</label>
               <input
                 id="set-hero-badgetext"
                 className="input"
