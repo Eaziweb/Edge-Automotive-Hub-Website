@@ -761,3 +761,6 @@ button {
 .skip-link:focus {
   transform: none;
 }
+
+/* Paste at the END of the global stylesheet: removes the blue tap flash */
+html { -webkit-tap-highlight-color: transparent; }
