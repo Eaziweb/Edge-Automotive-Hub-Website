@@ -1,30 +1,31 @@
 'use client'
 
-import Image from 'next/image'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Pencil, Search } from 'lucide-react'
 import { updateQuote } from '@/app/admin/actions'
 import { AdminPageHead, Drawer, StatusPill } from '@/components/admin/ui'
 import { formatDateTime } from '@/lib/format'
 import type { Quote, QuoteStatus } from '@/lib/types'
 
-const TABS: { key: string; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'new', label: 'New' },
-  { key: 'reviewing', label: 'Reviewing' },
-  { key: 'quoted', label: 'Quoted' },
-  { key: 'accepted', label: 'Accepted' },
-  { key: 'declined', label: 'Declined' },
-  { key: 'closed', label: 'Closed' },
+const STATUSES: [QuoteStatus, string, string][] = [
+  ['new', 'New', 'needs review'],
+  ['reviewing', 'Reviewing', 'checking details'],
+  ['quoted', 'Quoted', 'estimate sent'],
+  ['accepted', 'Accepted', 'customer approved'],
+  ['declined', 'Declined', 'customer went elsewhere'],
+  ['closed', 'Closed', 'no action needed'],
 ]
+const TABS = [['all', 'All'], ...STATUSES.map(([key, label]) => [key, label])]
 
 export function QuotesManager({ initial }: { initial: Quote[] }) {
   const router = useRouter()
+  // The open quote lives in the URL, so Back closes the drawer instead of leaving the page.
+  const activeId = useSearchParams().get('quote')
+  const pushed = useRef(false)
   const [items, setItems] = useState(initial)
   const [tab, setTab] = useState('all')
   const [query, setQuery] = useState('')
-  const [activeId, setActiveId] = useState<string | null>(null)
   const [status, setStatus] = useState<QuoteStatus>('new')
   const [estimate, setEstimate] = useState('')
   const [estimateNotes, setEstimateNotes] = useState('')
@@ -32,11 +33,24 @@ export function QuotesManager({ initial }: { initial: Quote[] }) {
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
 
-  useEffect(() => {
-    setItems(initial)
-  }, [initial])
+  useEffect(() => setItems(initial), [initial])
 
-  const active = useMemo(() => items.find((item) => item.id === activeId) ?? null, [items, activeId])
+  const active = items.find((item) => item.id === activeId) ?? null
+  const photos = active?.photos ?? []
+
+  useEffect(() => {
+    if (!active) {
+      pushed.current = false
+      return
+    }
+    setStatus(active.status)
+    setEstimate(active.estimate ?? '')
+    setEstimateNotes(active.estimateNotes ?? '')
+    setError('')
+    setSaved(false)
+    // Reset the form only when a different quote opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active?.id])
 
   const counts = useMemo(() => {
     const map: Record<string, number> = { all: items.length }
@@ -44,49 +58,55 @@ export function QuotesManager({ initial }: { initial: Quote[] }) {
     return map
   }, [items])
 
-  const visible = useMemo(() => {
-    const term = query.trim().toLowerCase()
-    return items.filter((item) => {
-      if (tab !== 'all' && item.status !== tab) return false
-      if (!term) return true
-      return [item.code, item.name, item.email, item.phone, item.vehicle, item.serviceTitle]
+  const term = query.trim().toLowerCase()
+  const visible = items.filter(
+    (item) =>
+      (tab === 'all' || item.status === tab) &&
+      [item.code, item.name, item.email, item.phone, item.vehicle, item.serviceTitle]
         .join(' ')
         .toLowerCase()
-        .includes(term)
-    })
-  }, [items, tab, query])
+        .includes(term),
+  )
 
-  const close = useCallback(() => setActiveId(null), [])
-
-  function open(item: Quote) {
-    setActiveId(item.id)
-    setStatus(item.status)
-    setEstimate(item.estimate ?? '')
-    setEstimateNotes(item.estimateNotes ?? '')
-    setError('')
-    setSaved(false)
+  function open(id: string) {
+    pushed.current = true
+    window.history.pushState(null, '', `?quote=${encodeURIComponent(id)}`)
   }
+
+  const close = useCallback(() => {
+    if (pushed.current) {
+      pushed.current = false
+      window.history.back()
+    } else {
+      window.history.replaceState(null, '', window.location.pathname)
+    }
+  }, [])
 
   async function save() {
     if (!active || saving) return
     setSaving(true)
     setError('')
     setSaved(false)
-    const result = await updateQuote(active.id, { status, estimate, estimateNotes })
-    setSaving(false)
-    if (!result.ok) {
-      setError(result.error)
-      return
+    try {
+      const result = await updateQuote(active.id, { status, estimate, estimateNotes })
+      if (!result?.ok) {
+        setError(result?.error ?? 'Could not save. Please sign in again.')
+        return
+      }
+      setItems((previous) =>
+        previous.map((item) =>
+          item.id === active.id
+            ? { ...item, status, estimate, estimateNotes, updatedAt: new Date().toISOString() }
+            : item,
+        ),
+      )
+      setSaved(true)
+      router.refresh()
+    } catch {
+      setError('Could not save. Check your connection and try again.')
+    } finally {
+      setSaving(false)
     }
-    setItems((previous) =>
-      previous.map((item) =>
-        item.id === active.id
-          ? { ...item, status, estimate, estimateNotes, updatedAt: new Date().toISOString() }
-          : item,
-      ),
-    )
-    setSaved(true)
-    router.refresh()
   }
 
   return (
@@ -98,16 +118,10 @@ export function QuotesManager({ initial }: { initial: Quote[] }) {
 
       <div className="adm-toolbar">
         <div className="adm-tabs" role="group" aria-label="Filter by status">
-          {TABS.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              className="adm-tab"
-              aria-pressed={tab === item.key}
-              onClick={() => setTab(item.key)}
-            >
-              {item.label}
-              <span>{counts[item.key] ?? 0}</span>
+          {TABS.map(([key, label]) => (
+            <button key={key} type="button" className="adm-tab" aria-pressed={tab === key} onClick={() => setTab(key)}>
+              {label}
+              <span>{counts[key] ?? 0}</span>
             </button>
           ))}
         </div>
@@ -118,7 +132,7 @@ export function QuotesManager({ initial }: { initial: Quote[] }) {
             type="search"
             placeholder="Search name, vehicle, code…"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(e) => setQuery(e.target.value)}
             aria-label="Search quote requests"
           />
         </div>
@@ -145,9 +159,7 @@ export function QuotesManager({ initial }: { initial: Quote[] }) {
                 </td>
                 <td>
                   <p className="adm-table__main">{item.name}</p>
-                  <p className="adm-table__sub">
-                    {item.phone} · {item.email}
-                  </p>
+                  <p className="adm-table__sub">{item.phone} · {item.email}</p>
                 </td>
                 <td>
                   <p className="adm-table__main">{item.vehicle}</p>
@@ -155,21 +167,16 @@ export function QuotesManager({ initial }: { initial: Quote[] }) {
                 </td>
                 <td>
                   <p className="adm-table__main">{item.estimate || '—'}</p>
-                  {item.photos.length > 0 ? (
-                    <p className="adm-table__sub">{item.photos.length} photo{item.photos.length === 1 ? '' : 's'}</p>
+                  {item.photos?.length ? (
+                    <p className="adm-table__sub">
+                      {item.photos.length} photo{item.photos.length === 1 ? '' : 's'}
+                    </p>
                   ) : null}
                 </td>
-                <td>
-                  <StatusPill status={item.status} />
-                </td>
+                <td><StatusPill status={item.status} /></td>
                 <td className="adm-table__right">
                   <div className="adm-actions">
-                    <button
-                      type="button"
-                      className="adm-iconbtn"
-                      aria-label={`Open quote ${item.code}`}
-                      onClick={() => open(item)}
-                    >
+                    <button type="button" className="adm-iconbtn" aria-label={`Open quote ${item.code}`} onClick={() => open(item.id)}>
                       <Pencil size={15} aria-hidden="true" />
                     </button>
                   </div>
@@ -193,18 +200,10 @@ export function QuotesManager({ initial }: { initial: Quote[] }) {
         title={active ? `${active.name} · ${active.vehicle}` : 'Quote request'}
         footer={
           <>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={close}>
-              Close
-            </button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={close}>Close</button>
             <div className="adm-drawer__foot-group">
               {saved ? <span className="adm-saved" role="status">Saved</span> : null}
-              <button
-                type="button"
-                className="btn btn-accent btn-sm"
-                aria-busy={saving}
-                disabled={saving}
-                onClick={save}
-              >
+              <button type="button" className="btn btn-accent btn-sm" aria-busy={saving} disabled={saving} onClick={save}>
                 {saving ? 'Saving…' : 'Save quote'}
               </button>
             </div>
@@ -214,38 +213,20 @@ export function QuotesManager({ initial }: { initial: Quote[] }) {
         {active ? (
           <>
             <dl className="adm-kv">
-              <div className="adm-kv__row">
-                <dt>Reference</dt>
-                <dd>{active.code}</dd>
-              </div>
-              <div className="adm-kv__row">
-                <dt>Customer</dt>
-                <dd>{active.name}</dd>
-              </div>
-              <div className="adm-kv__row">
-                <dt>Phone</dt>
-                <dd>
-                  <a href={`tel:${active.phone.replace(/[^0-9+]/g, '')}`}>{active.phone}</a>
-                </dd>
-              </div>
-              <div className="adm-kv__row">
-                <dt>Email</dt>
-                <dd>
-                  <a href={`mailto:${active.email}`}>{active.email}</a>
-                </dd>
-              </div>
-              <div className="adm-kv__row">
-                <dt>Vehicle</dt>
-                <dd>{active.vehicle}</dd>
-              </div>
-              <div className="adm-kv__row">
-                <dt>Service</dt>
-                <dd>{active.serviceTitle}</dd>
-              </div>
-              <div className="adm-kv__row">
-                <dt>Received</dt>
-                <dd>{formatDateTime(active.createdAt)}</dd>
-              </div>
+              {[
+                ['Reference', active.code],
+                ['Customer', active.name],
+                ['Phone', <a key="p" href={`tel:${active.phone.replace(/[^0-9+]/g, '')}`}>{active.phone}</a>],
+                ['Email', <a key="e" href={`mailto:${active.email}`}>{active.email}</a>],
+                ['Vehicle', active.vehicle],
+                ['Service', active.serviceTitle],
+                ['Received', formatDateTime(active.createdAt)],
+              ].map(([label, value]) => (
+                <div className="adm-kv__row" key={String(label)}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
             </dl>
 
             <div className="field">
@@ -253,13 +234,15 @@ export function QuotesManager({ initial }: { initial: Quote[] }) {
               <p className="adm-message-text">{active.description}</p>
             </div>
 
-            {active.photos.length > 0 ? (
+            {photos.length > 0 ? (
               <div className="field">
-                <span className="field-label">Photos</span>
+                <span className="field-label">Photos (tap to open full size)</span>
                 <div className="adm-photo-grid">
-                  {active.photos.map((photo, index) => (
-                    <a key={photo} href={photo} target="_blank" rel="noopener noreferrer" aria-label={`Open photo ${index + 1}`}>
-                      <Image src={photo} alt={`Customer photo ${index + 1}`} fill sizes="96px" />
+                  {photos.map((photo, index) => (
+                    <a key={`${photo}-${index}`} href={photo} target="_blank" rel="noopener noreferrer">
+                      {/* Plain img: no optimizer host or cookie problems */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={photo} alt={`Customer photo ${index + 1}`} />
                     </a>
                   ))}
                 </div>
@@ -268,18 +251,10 @@ export function QuotesManager({ initial }: { initial: Quote[] }) {
 
             <div className="field">
               <label htmlFor="quote-status">Status</label>
-              <select
-                id="quote-status"
-                className="select"
-                value={status}
-                onChange={(event) => setStatus(event.target.value as QuoteStatus)}
-              >
-                <option value="new">New — needs review</option>
-                <option value="reviewing">Reviewing — checking details</option>
-                <option value="quoted">Quoted — estimate sent</option>
-                <option value="accepted">Accepted — customer approved</option>
-                <option value="declined">Declined — customer went elsewhere</option>
-                <option value="closed">Closed — no action needed</option>
+              <select id="quote-status" className="select" value={status} onChange={(e) => setStatus(e.target.value as QuoteStatus)}>
+                {STATUSES.map(([key, label, hint]) => (
+                  <option key={key} value={key}>{label} — {hint}</option>
+                ))}
               </select>
             </div>
 
@@ -291,8 +266,8 @@ export function QuotesManager({ initial }: { initial: Quote[] }) {
                   className="input"
                   value={estimate}
                   maxLength={120}
-                  placeholder="e.g. $640 incl. parts & labour"
-                  onChange={(event) => setEstimate(event.target.value)}
+                  placeholder="e.g. ₦85,000 incl. parts & labour"
+                  onChange={(e) => setEstimate(e.target.value)}
                 />
                 <p className="field-hint">Shown on the quote record for your team.</p>
               </div>
@@ -301,20 +276,15 @@ export function QuotesManager({ initial }: { initial: Quote[] }) {
                 <textarea
                   id="quote-notes"
                   className="textarea"
-                  style={{ minHeight: 76 }}
                   value={estimateNotes}
                   maxLength={2000}
                   placeholder="Parts, labour hours, assumptions, validity…"
-                  onChange={(event) => setEstimateNotes(event.target.value)}
+                  onChange={(e) => setEstimateNotes(e.target.value)}
                 />
               </div>
             </div>
 
-            {error ? (
-              <p className="form-alert" role="alert">
-                {error}
-              </p>
-            ) : null}
+            {error ? <p className="form-alert" role="alert">{error}</p> : null}
           </>
         ) : null}
       </Drawer>
