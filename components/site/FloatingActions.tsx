@@ -1,13 +1,23 @@
 'use client'
 
-import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { ArrowUp, MessageCircle, Phone } from 'lucide-react'
+import { ArrowUp, PhoneCall } from 'lucide-react'
 import { telLink, whatsappLink } from '@/lib/format'
+import { pageWhatsAppMessage, VEHICLE_STORAGE_KEY } from '@/lib/whatsapp'
 import type { SiteSettings } from '@/lib/types'
+import { WhatsAppGlyph } from './SocialIcon'
 
-export function FloatingActions({ settings }: { settings: SiteSettings }) {
+export function FloatingActions({
+  settings,
+  services,
+}: {
+  settings: SiteSettings
+  services: { slug: string; title: string }[]
+}) {
+  const pathname = usePathname() || '/'
   const [showTop, setShowTop] = useState(false)
+  const [vehicle, setVehicle] = useState('')
 
   useEffect(() => {
     const onScroll = () => setShowTop(window.scrollY > 640)
@@ -16,15 +26,28 @@ export function FloatingActions({ settings }: { settings: SiteSettings }) {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  return (
-    <>
-      <Link className="emergency-pill on-ink" href="/emergency" aria-label="24/7 roadside help">
-        <span className="pulse-dot" aria-hidden="true" />
-        <span>24/7 Roadside</span>
-        <span className="emergency-pill__short">Roadside</span>
-      </Link>
+  useEffect(() => {
+    const sync = () => {
+      try {
+        setVehicle(window.localStorage.getItem(VEHICLE_STORAGE_KEY) || '')
+      } catch {
+        setVehicle('')
+      }
+    }
+    sync()
+    window.addEventListener('storage', sync)
+    window.addEventListener('edge:vehicle', sync)
+    return () => {
+      window.removeEventListener('storage', sync)
+      window.removeEventListener('edge:vehicle', sync)
+    }
+  }, [])
 
-      <div className="floaters">
+  const message = pageWhatsAppMessage(settings, pathname, { services, vehicle })
+  const href = whatsappLink(settings.whatsapp, message)
+
+  return (
+    <div className="floaters">
         {showTop ? (
           <button
             type="button"
@@ -40,18 +63,20 @@ export function FloatingActions({ settings }: { settings: SiteSettings }) {
           href={telLink(settings.phone)}
           aria-label={`Call the workshop on ${settings.phone}`}
         >
-          <Phone size={19} aria-hidden="true" />
+          <PhoneCall size={19} aria-hidden="true" />
+          <span className="floater__label">Call us</span>
         </a>
         <a
           className="floater floater--wa"
-          href={whatsappLink(settings.whatsapp, settings.whatsappMessage)}
+          href={href}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Chat with us on WhatsApp"
+          key={pathname}
         >
-          <MessageCircle size={20} aria-hidden="true" />
+          <WhatsAppGlyph size={21} />
+          <span className="floater__label">Chat on WhatsApp</span>
         </a>
-      </div>
-    </>
+    </div>
   )
 }

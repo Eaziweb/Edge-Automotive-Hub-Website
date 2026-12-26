@@ -2,12 +2,15 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowUpRight, Check, MessageCircle } from 'lucide-react'
+import { ArrowUpRight, Check } from 'lucide-react'
 import { getServiceBySlug, getServices, getSettings } from '@/lib/data'
-import { clampText, telLink, whatsappLink } from '@/lib/format'
+import { clampText, telLink } from '@/lib/format'
+import { isAssessment, priceLabel, resolveGroup } from '@/lib/services'
+import { serviceWhatsAppMessage } from '@/lib/whatsapp'
 import { Reveal } from '@/components/site/Reveal'
 import { ServiceIndex } from '@/components/site/ServiceIndex'
 import { CtaBand } from '@/components/site/CtaBand'
+import { WhatsAppCTA } from '@/components/site/WhatsAppCTA'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,6 +39,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
   if (!service || !service.active) notFound()
 
   const [settings, services] = await Promise.all([getSettings(), getServices()])
+  const emergency = resolveGroup(service) === 'Emergency'
   const sameCategory = services.filter(
     (item) => item.id !== service.id && item.category === service.category,
   )
@@ -64,16 +68,23 @@ export default async function ServiceDetailPage({ params }: PageProps) {
 
       <section className="section" style={{ paddingTop: 'clamp(10px, 2vw, 22px)' }}>
         <div className="shell">
-          <div className="detail-grid">
+          <div className={`detail-grid${emergency ? ' detail-grid--emergency' : ''}`}>
             <div>
-              <p className="detail-kicker">{service.category}</p>
+              <p className="detail-kicker">
+                {service.category}
+                {service.popular ? <span className="svc__popular"> Popular</span> : null}
+              </p>
               <h1 className="display detail-title">{service.title}</h1>
               <p className="detail-summary">{service.summary}</p>
 
               <div className="detail-meta">
                 <div className="detail-meta__item">
-                  <span className="detail-meta__key">Starting price</span>
-                  <span className="detail-meta__val">{service.startingPrice || 'On assessment'}</span>
+                  <span className="detail-meta__key">Price</span>
+                  <span className="detail-meta__val">
+                    <span className={`price-pill${isAssessment(service) ? ' price-pill--assessment' : ''}`}>
+                      {priceLabel(service)}
+                    </span>
+                  </span>
                 </div>
                 <div className="detail-meta__item">
                   <span className="detail-meta__key">Typical time</span>
@@ -81,7 +92,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                 </div>
                 <div className="detail-meta__item">
                   <span className="detail-meta__key">Warranty</span>
-                  <span className="detail-meta__val">12 months / 12,000 mi</span>
+                  <span className="detail-meta__val">12 months / 12,000 km</span>
                 </div>
               </div>
 
@@ -138,7 +149,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
 
             <aside className="detail-aside">
               <div className="booking-card">
-                <p className="kicker">Book this service</p>
+                <p className="detail-kicker">Book this service</p>
                 <h2 className="booking-card__title">
                   Reserve a bay for your {service.title.toLowerCase()}.
                 </h2>
@@ -149,24 +160,21 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                 </ul>
                 <div className="booking-card__actions">
                   <Link className="btn btn-accent btn-block" href={`/book?service=${service.slug}`}>
-                    Book a service
+                    Book this service
                     <ArrowUpRight size={16} aria-hidden="true" />
                   </Link>
                   <Link className="btn btn-ghost btn-block" href={`/quote?service=${service.slug}`}>
                     Request a quote
                   </Link>
-                  <a
-                    className="btn btn-ink btn-block"
-                    href={whatsappLink(
-                      settings.whatsapp,
-                      `Hello ${settings.brandName} — I have a question about ${service.title}.`,
-                    )}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <WhatsAppCTA
+                    number={settings.whatsapp}
+                    message={serviceWhatsAppMessage(settings, service.title)}
+                    includeVehicle
+                    className="btn btn-wa btn-block"
+                    label={`WhatsApp the workshop about ${service.title}`}
                   >
-                    <MessageCircle size={16} aria-hidden="true" />
                     WhatsApp a question
-                  </a>
+                  </WhatsAppCTA>
                 </div>
                 <p className="booking-card__note">
                   {settings.booking.note} Prefer to talk? Call{' '}
@@ -183,7 +191,6 @@ export default async function ServiceDetailPage({ params }: PageProps) {
             <div style={{ marginTop: 'clamp(44px, 6vw, 76px)' }}>
               <Reveal className="section-head">
                 <div>
-                  <p className="kicker">Keep looking</p>
                   <h2 className="display display-md section-head__title">Related services</h2>
                 </div>
                 <div className="section-head__aside">

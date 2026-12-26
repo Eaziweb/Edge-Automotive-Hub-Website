@@ -59,6 +59,12 @@ export const ADMIN_MODULES: AdminModuleInfo[] = [
     blurb: 'Contact form enquiries sent from the site',
   },
   {
+    key: 'subscribers',
+    label: 'Newsletter',
+    path: '/admin/subscribers',
+    blurb: 'Subscribers, campaigns and the homepage sign-up section',
+  },
+  {
     key: 'content',
     label: 'Site content',
     path: '/admin/content',

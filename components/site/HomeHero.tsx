@@ -1,59 +1,84 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, PhoneCall } from 'lucide-react'
 import { Stars } from './Stars'
+import { HeroSeal } from './HeroSeal'
+import { WhatsAppGlyph } from './SocialIcon'
+import { telLink, whatsappLink } from '@/lib/format'
+import { t, type LangCode } from '@/lib/i18n'
 import type { SiteSettings } from '@/lib/types'
 
-export function HomeHero({ settings }: { settings: SiteSettings }) {
-  const { hero, brandName } = settings
+export function HomeHero({ settings, lang = 'en' }: { settings: SiteSettings; lang?: LangCode }) {
+  const { hero } = settings
   const rating = Number.parseFloat(hero.ratingValue) || 5
 
   return (
     <section className="hero" aria-labelledby="hero-title">
+      <div className="hero__bg" aria-hidden="true">
+        {hero.image ? (
+          <Image
+            src={hero.image}
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="hero__bg-img"
+          />
+        ) : null}
+        <span className="hero__wash" />
+        <span className="hero__gridlines" />
+      </div>
+
       <div className="shell hero__grid">
         <div className="hero__copy">
-          <p className="hero__eyebrow">{hero.eyebrow}</p>
           <h1 className="hero__title" id="hero-title">
-            <span className="hero__thin">{hero.thinLine}</span>
-            <span className="hero__thick">{hero.thickLine}</span>
+            <span className="hero__thin">{t(lang, hero.thinLine)}</span>
+            <span className="hero__thick">{t(lang, hero.thickLine)}</span>
           </h1>
-          <p className="hero__lead">{hero.lead}</p>
+
+          <p className="hero__lead">{t(lang, hero.lead)}</p>
+
           <div className="hero__actions">
-            <Link className="btn btn-accent btn-lg" href="/book">
-              Book a service
+            <Link className="btn btn-light btn-lg" href="/book">
+              {t(lang, 'Book a service')}
               <ArrowUpRight size={18} aria-hidden="true" />
             </Link>
-            <Link className="btn btn-ghost btn-lg" href="/quote">
-              Request a quote
+            <Link className="btn btn-on-ink btn-lg" href="/quote">
+              {t(lang, 'Request a quote')}
             </Link>
           </div>
+
+          <div className="hero__contact">
+            <a className="hero__contact-link" href={telLink(settings.phone)}>
+              <PhoneCall size={15} aria-hidden="true" />
+              {settings.phone}
+            </a>
+            <a
+              className="hero__contact-link"
+              href={whatsappLink(settings.whatsapp, settings.whatsappMessage)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <WhatsAppGlyph size={16} />
+              {t(lang, 'WhatsApp the workshop')}
+            </a>
+          </div>
+
           <div className="hero__rating">
             <Stars rating={rating} />
-            <strong>{hero.ratingValue}</strong>
+            <strong>{hero.ratingValue}/5</strong>
             <span>{hero.ratingNote}</span>
           </div>
         </div>
 
-        <div className="hero__visual">
-          <Image
-            src={hero.image}
-            alt={`Technician working on a car inside the ${brandName} workshop`}
-            fill
-            priority
-            sizes="(max-width: 899px) 100vw, 52vw"
-            className="hero__img"
+        <aside className="hero__side">
+          <HeroSeal
+            lang={lang}
+            rating={hero.ratingValue}
+            topLine={hero.badgeText}
+            caption={hero.badgeTitle}
           />
-          <span className="hero__plate">Independent workshop</span>
-          <div className="hero__badge">
-            <p className="hero__badge-title">{hero.badgeTitle}</p>
-            <p className="hero__badge-text">{hero.badgeText}</p>
-          </div>
-          {hero.detailImage ? (
-            <div className="hero__detail" aria-hidden="true">
-              <Image src={hero.detailImage} alt="" fill sizes="150px" />
-            </div>
-          ) : null}
-        </div>
+        </aside>
       </div>
     </section>
   )

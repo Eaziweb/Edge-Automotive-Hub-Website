@@ -40,6 +40,14 @@ function mergeSettings(stored: Record<string, unknown> | null): SiteSettings {
     cta: { ...DEFAULT_SETTINGS.cta, ...(value.cta ?? {}) },
     seo: { ...DEFAULT_SETTINGS.seo, ...(value.seo ?? {}) },
     booking: { ...DEFAULT_SETTINGS.booking, ...(value.booking ?? {}) },
+    newsletter: {
+      ...DEFAULT_SETTINGS.newsletter,
+      ...(value.newsletter ?? {}),
+      perks:
+        Array.isArray(value.newsletter?.perks) && value.newsletter.perks.length > 0
+          ? value.newsletter.perks
+          : DEFAULT_SETTINGS.newsletter.perks,
+    },
     emergency: { ...DEFAULT_SETTINGS.emergency, ...(value.emergency ?? {}) },
     quote: { ...DEFAULT_SETTINGS.quote, ...(value.quote ?? {}) },
     marquee: value.marquee ?? DEFAULT_SETTINGS.marquee,
@@ -85,13 +93,20 @@ export const getVehicles = cache(async (options?: { includeInactive?: boolean })
 
 export const getReviews = cache(async (options?: { all?: boolean }): Promise<Review[]> => {
   await ensureSeeded()
-  const filter = options?.all ? {} : { published: { $ne: false } }
   const docs = await getDb()
     .collection('review')
-    .find(filter)
+    .find({})
     .sort({ featured: -1, order: 1, createdAt: -1 })
     .toArray()
-  return docs.map((doc) => toEntity<Review>(doc as RawDoc))
+  const reviews = docs.map((doc) => toEntity<Review>(doc as RawDoc))
+  if (options?.all) return reviews
+
+  // The bundled sample testimonials fill the homepage until the workshop
+  // publishes its own. Once any real review exists, the samples step aside
+  // completely — including when the real ones are hidden for the moment.
+  const real = reviews.filter((review) => review.seed !== true)
+  const source = real.length > 0 ? real : reviews
+  return source.filter((review) => review.published !== false)
 })
 
 export const getFaqs = cache(async (options?: { all?: boolean }): Promise<Faq[]> => {
@@ -163,7 +178,9 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     unreadMessages,
     activeServices,
     vehicles,
-    publishedReviews,
+    publishedSampleReviews,
+    publishedRealReviews,
+    anyRealReview,
     teamMembers,
   ] = await Promise.all([
     db.collection('appointment').countDocuments({ status: 'pending' }),
@@ -173,7 +190,9 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     db.collection('message').countDocuments({ read: { $ne: true } }),
     db.collection('service').countDocuments({ active: { $ne: false } }),
     db.collection('vehicle').countDocuments({ active: { $ne: false } }),
-    db.collection('review').countDocuments({ published: { $ne: false } }),
+    db.collection('review').countDocuments({ seed: true, published: { $ne: false } }),
+    db.collection('review').countDocuments({ seed: { $ne: true }, published: { $ne: false } }),
+    db.collection('review').countDocuments({ seed: { $ne: true } }),
     db.collection('user').countDocuments({}),
   ])
   return {
@@ -184,7 +203,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     unreadMessages,
     activeServices,
     vehicles,
-    publishedReviews,
+    publishedReviews: anyRealReview > 0 ? publishedRealReviews : publishedSampleReviews,
     teamMembers,
   }
 }

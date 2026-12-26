@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
 import { getServices, getSettings } from '@/lib/data'
 import { Reveal } from '@/components/site/Reveal'
+import { PageHead } from '@/components/site/PageHead'
 import { ServiceIndex } from '@/components/site/ServiceIndex'
 import { CtaBand } from '@/components/site/CtaBand'
 
@@ -11,7 +12,7 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
   title: 'Service catalogue',
   description:
-    'Diagnostics, engine repairs, transmissions, brakes, climate, tyres, bodywork, inspections and 24/7 emergency recovery — browse every service with clear starting prices.',
+    'Diagnostics, engine repairs, transmissions, brakes, climate, tyres, bodywork, inspections and 24/7 emergency recovery — browse every service, with the price confirmed after assessment.',
 }
 
 export default async function ServicesPage() {
@@ -19,38 +20,29 @@ export default async function ServicesPage() {
 
   return (
     <>
-      <div className="page-head">
-        <div className="shell">
-          <nav aria-label="Breadcrumb">
-            <ol className="crumbs">
-              <li>
-                <Link href="/">Home</Link>
-              </li>
-              <li aria-current="page">Services</li>
-            </ol>
-          </nav>
-          <h1 className="page-head__title display display-xl">
-            <span className="line display--outline">The full</span>
+      <PageHead
+        crumbs={[{ label: 'Home', href: '/' }, { label: 'Services' }]}
+        title={
+          <>
+            <span className="line">The full</span>
             <span className="line">index.</span>
-          </h1>
-          <p className="lead page-head__sub">
-            Every job we take on — from a warning light to a full rebuild — with clear starting
-            prices, typical timings and exactly what is included.
-          </p>
-        </div>
-      </div>
+          </>
+        }
+        lead="Every job we take on — from a warning light to a full rebuild — with clear timings, exactly what is included and a price confirmed after assessment."
+        art={{ src: '/images/art-services.webp', alt: 'Illustration of a mechanic holding a spanner and a cloth.' }}
+      />
 
       <section className="section">
         <div className="shell">
           <Reveal className="section-head">
             <div>
-              <p className="kicker">Service catalogue</p>
               <h2 className="display display-md section-head__title">Pick the job. We handle the rest.</h2>
             </div>
             <div className="section-head__aside">
               <p className="lead">
-                Filter by category, or open any service for details, timing and what is covered by
-                our 12-month warranty.
+                Search or slide through the categories, tap any service to see what is included, then
+                book it directly — or open the full page for the details behind our 12-month
+                warranty.
               </p>
             </div>
           </Reveal>

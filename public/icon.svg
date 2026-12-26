@@ -1,6 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-     <rect width="64" height="64" rx="10" fill="#111315"/>
-     <path d="M64 40 L64 54 Q64 64 54 64 L40 64 Z" fill="#F6C400"/>
-     <path d="M15 13 H49 V21.5 H24.5 V27.5 H44 V35 H24.5 V42.5 H49 V51 H15 Z" fill="#F5F3EC"/>
-     <rect x="15" y="13" width="4" height="38" fill="#F6C400"/>
-   </svg>
+  <defs>
+    <linearGradient id="edgeTile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b57c9"/>
+      <stop offset="1" stop-color="#0b1c45"/>
+    </linearGradient>
+  </defs>
+<rect width="64" height="64" fill="url(#edgeTile)"/>
+  <path d="M43 8 L55 8 L36 56 L24 56 Z" fill="#4cc3ff" opacity="0.22"/>
+  <path d="M18.5 14.5 H51 L48.4 23 H28.6 L27.4 27.8 H44.8 L42.2 36.2 H24.8 L23.5 41 H50.6 L48 49.5 H16.6 Z" fill="#ffffff"/>
+  <path d="M22 52.6 H47.5 L46.6 56 H21 Z" fill="#4cc3ff"/>
+</svg>

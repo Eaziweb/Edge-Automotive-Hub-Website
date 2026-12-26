@@ -19,12 +19,10 @@ export function QuoteForm({
   services,
   initialServiceId,
   whatsappHref,
-  uploadsEnabled,
 }: {
   services: QuoteServiceOption[]
   initialServiceId?: string
   whatsappHref: string
-  uploadsEnabled: boolean
 }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -34,9 +32,7 @@ export function QuoteForm({
   const [description, setDescription] = useState('')
   const [photos, setPhotos] = useState<string[]>([])
   const [uploading, setUploading] = useState(false)
-  const [uploadNote, setUploadNote] = useState(
-    uploadsEnabled ? '' : 'Photo upload is not connected yet — send photos on WhatsApp after submitting, or paste them there now.',
-  )
+  const [uploadNote, setUploadNote] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -285,18 +281,12 @@ export function QuoteForm({
                   accept={ACCEPTED.join(',')}
                   multiple
                   className="sr-only"
-                  disabled={uploading || !uploadsEnabled}
+                  disabled={uploading}
                   onChange={(event) => handleFiles(event.target.files)}
                 />
               </label>
             ) : null}
           </div>
-          {!uploadsEnabled ? (
-            <p className="field-hint">
-              Photo upload needs the Cloudinary keys in the environment. You can still submit the
-              form and send photos on WhatsApp.
-            </p>
-          ) : null}
           {uploadNote ? (
             <p className="form-note" role="status">
               {uploadNote}

@@ -5,10 +5,14 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSession } from '@/lib/auth-client'
-import { Phone, PhoneCall, TriangleAlert, X, ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, Phone, PhoneCall, TriangleAlert, X } from 'lucide-react'
 import { socialLinks } from '@/lib/socials'
 import { telLink, whatsappLink } from '@/lib/format'
 import type { SiteSettings } from '@/lib/types'
+import { EdgeGlyph } from './EdgeGlyph'
+import { SocialIcon, WhatsAppGlyph } from './SocialIcon'
+import { LanguageSwitcher } from './Language'
+import { t, type LangCode } from '@/lib/i18n'
 
 const PRIMARY_NAV = [
   { href: '/', label: 'Home' },
@@ -34,7 +38,7 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
-export function SiteHeader({ settings }: { settings: SiteSettings }) {
+export function SiteHeader({ settings, lang = 'en' }: { settings: SiteSettings; lang?: LangCode }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -78,7 +82,11 @@ export function SiteHeader({ settings }: { settings: SiteSettings }) {
   }, [open, close])
 
   const socials = socialLinks(settings.socials)
-  const adminHref = session?.user ? '/admin' : '/admin/login'
+  const role = (session?.user as { role?: string } | undefined)?.role
+  const isStaff = role === 'admin' || role === 'superadmin'
+  const account = session?.user
+    ? { href: isStaff ? '/admin' : '/account', label: t(lang, isStaff ? 'Admin' : 'My garage') }
+    : { href: '/account/login', label: t(lang, 'Sign in') }
 
   return (
     <>
@@ -93,22 +101,24 @@ export function SiteHeader({ settings }: { settings: SiteSettings }) {
               </span>
               <Link className="utility-bar__item" href="/emergency">
                 <TriangleAlert aria-hidden="true" size={13} />
-                <span>24/7 roadside</span>
+                <span>{t(lang, '24/7 roadside')}</span>
               </Link>
               <a className="utility-bar__item" href={telLink(settings.phone)}>
                 <PhoneCall aria-hidden="true" size={13} />
                 <span>{settings.phone}</span>
               </a>
+              <LanguageSwitcher lang={lang} compact />
             </div>
           </div>
         </div>
+
         <div className="shell header-main">
           <Link className="brand" href="/" aria-label={`${settings.brandName} — home`}>
             <Image
               src={settings.logo || '/images/logo.svg'}
               alt=""
-              width={42}
-              height={42}
+              width={46}
+              height={46}
               className="brand__logo"
               priority
               unoptimized={(settings.logo || '').endsWith('.svg')}
@@ -126,14 +136,17 @@ export function SiteHeader({ settings }: { settings: SiteSettings }) {
                 href={item.href}
                 aria-current={isActive(pathname, item.href) ? 'page' : undefined}
               >
-                {item.label}
+                {t(lang, item.label)}
               </Link>
             ))}
           </nav>
 
           <div className="header-actions">
-            <Link className="btn btn-accent btn-sm" href="/book">
-              Book a service
+            <Link className="header-account" href={account.href}>
+              {account.label}
+            </Link>
+            <Link className="btn btn-accent btn-sm header-book" href="/book">
+              {t(lang, 'Book a service')}
               <ArrowUpRight size={15} aria-hidden="true" />
             </Link>
             <button
@@ -160,7 +173,7 @@ export function SiteHeader({ settings }: { settings: SiteSettings }) {
 
       <aside
         id="site-menu"
-        className={`drawer on-ink ${open ? 'is-open' : ''}`}
+        className={`drawer ${open ? 'is-open' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label="Site menu"
@@ -171,8 +184,8 @@ export function SiteHeader({ settings }: { settings: SiteSettings }) {
             <Image
               src={settings.logo || '/images/logo.svg'}
               alt=""
-              width={40}
-              height={40}
+              width={42}
+              height={42}
               className="brand__logo"
               unoptimized={(settings.logo || '').endsWith('.svg')}
             />
@@ -186,7 +199,11 @@ export function SiteHeader({ settings }: { settings: SiteSettings }) {
           </button>
         </div>
 
-        <p className="drawer__eyebrow">Menu</p>
+        <div className="drawer__meta">
+          <p className="drawer__eyebrow">Menu</p>
+          <LanguageSwitcher lang={lang} />
+        </div>
+
         <nav className="drawer__nav" aria-label="Site menu">
           {DRAWER_NAV.map((item, index) => (
             <Link
@@ -198,48 +215,60 @@ export function SiteHeader({ settings }: { settings: SiteSettings }) {
               onClick={close}
               tabIndex={open ? 0 : -1}
             >
-              <span className="drawer__link-num">{String(index + 1).padStart(2, '0')}</span>
-              {item.label}
+              <EdgeGlyph className="drawer__link-mark" />
+              {t(lang, item.label)}
             </Link>
           ))}
         </nav>
 
         <div className="drawer__foot">
-          <div className="drawer__contact">
-            <a href={telLink(settings.phone)}>{settings.phone}</a>
-            <a href={telLink(settings.emergencyPhone)}>Roadside 24/7 · {settings.emergencyPhone}</a>
-            <span>{settings.address}</span>
-            <span>{settings.hoursShort}</span>
-            <a href={`mailto:${settings.email}`}>{settings.email}</a>
-          </div>
           <div className="drawer__actions">
             <Link className="btn btn-accent btn-sm" href="/book" tabIndex={open ? 0 : -1} onClick={close}>
-              Book a service
+              {t(lang, 'Book a service')}
             </Link>
             <a
-              className="btn btn-on-ink btn-sm"
+              className="btn btn-wa btn-sm"
               href={whatsappLink(settings.whatsapp, settings.whatsappMessage)}
               target="_blank"
               rel="noopener noreferrer"
               tabIndex={open ? 0 : -1}
             >
-              WhatsApp us
+              <WhatsAppGlyph size={15} />
+              {t(lang, 'WhatsApp us')}
             </a>
           </div>
+
+          <div className="drawer__contact">
+            <a href={telLink(settings.phone)}>{settings.phone}</a>
+            <a href={telLink(settings.emergencyPhone)}>24/7 roadside · {settings.emergencyPhone}</a>
+            <span>{settings.address}</span>
+            <span>{settings.hoursShort}</span>
+            <a href={`mailto:${settings.email}`}>{settings.email}</a>
+          </div>
+
           <div className="drawer__socials">
             {socials.map((social) => (
               <a
                 key={social.label}
+                className="social-chip"
                 href={social.href}
                 target="_blank"
                 rel="noopener noreferrer"
                 tabIndex={open ? 0 : -1}
+                aria-label={`${settings.brandName} on ${social.label}`}
               >
-                {social.label}
+                <SocialIcon label={social.label} />
+                <span>{social.label}</span>
               </a>
             ))}
-            <Link href={adminHref} tabIndex={open ? 0 : -1} onClick={close}>
-              Staff login
+          </div>
+
+          <div className="drawer__links">
+            <Link href={account.href} tabIndex={open ? 0 : -1} onClick={close}>
+              {account.label}
+            </Link>
+            <Link href={isStaff ? '/admin' : '/admin/login'} tabIndex={open ? 0 : -1} onClick={close}>
+              {t(lang, 'Staff login')}
             </Link>
           </div>
         </div>

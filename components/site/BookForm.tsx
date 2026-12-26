@@ -1,12 +1,15 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import useSWR from 'swr'
-import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Check } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, BellRing, CalendarDays, Check, Clock } from 'lucide-react'
 import { nextOpenDates, parseDateStr, todayStr } from '@/lib/slots'
-import { formatBookingDate, formatTimeLabel } from '@/lib/format'
+import { formatBookingDate, formatTimeLabel, whatsappLink } from '@/lib/format'
 import type { BookingSettings } from '@/lib/types'
+import { WhatsAppGlyph } from './SocialIcon'
+import { rememberVehicle } from './WhatsAppCTA'
+import { ServicePicker } from './ServicePicker'
 
 export interface BookingServiceOption {
   id: string
@@ -14,6 +17,8 @@ export interface BookingServiceOption {
   title: string
   startingPrice: string
   duration: string
+  popular: boolean
+  group: string
 }
 
 export interface BookingVehicleOption {
@@ -47,11 +52,12 @@ interface BookResult {
   date: string
   time: string
   vehicle: string
+  emailed: boolean
 }
 
 const STEP_LABELS = ['Service & vehicle', 'Date & time', 'Your details']
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const PHONE_PATTERN = /^[+()\-.\s0-9]{7,22}$/
+const PHONE_PATTERN = /^[+().\s0-9-]{7,22}$/
 
 function dateChipLabel(value: string) {
   const date = parseDateStr(value)
@@ -62,18 +68,65 @@ function dateChipLabel(value: string) {
   }
 }
 
+function scrollToCard(node: HTMLElement | null) {
+  if (!node) return
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  node.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+}
+
+function askForNotifications(title: string, body: string) {
+  if (typeof window === 'undefined' || !('Notification' in window)) return
+  const notify = async () => {
+    try {
+      const registration = await navigator.serviceWorker?.ready
+      if (registration) {
+        await registration.showNotification(title, {
+          body,
+          icon: '/icons/icon-192.png',
+          badge: '/icons/icon-192.png',
+          tag: 'edge-booking',
+        })
+      } else {
+        new Notification(title, { body, icon: '/icons/icon-192.png' })
+      }
+    } catch {
+      try {
+        new Notification(title, { body, icon: '/icons/icon-192.png' })
+      } catch {
+        // Notifications are a convenience; the booking is already saved.
+      }
+    }
+  }
+
+  if (Notification.permission === 'granted') {
+    void notify()
+    return
+  }
+  if (Notification.permission === 'default') {
+    void Notification.requestPermission().then((permission) => {
+      if (permission === 'granted') void notify()
+    })
+  }
+}
+
 export function BookForm({
   services,
   vehicles,
   booking,
   initialServiceSlug,
-  whatsappHref,
+  whatsappNumber,
+  brandName,
+  popularLabel = 'Popular with Lagos drivers',
+  prefill,
 }: {
   services: BookingServiceOption[]
   vehicles: BookingVehicleOption[]
   booking: BookingSettings
   initialServiceSlug?: string
-  whatsappHref: string
+  whatsappNumber: string
+  brandName: string
+  popularLabel?: string
+  prefill?: { name?: string; email?: string; phone?: string }
 }) {
   const [step, setStep] = useState<1 | 2 | 3>(1)
   const [serviceId, setServiceId] = useState(
@@ -84,14 +137,16 @@ export function BookForm({
   const [vehicleYear, setVehicleYear] = useState('')
   const [date, setDate] = useState('')
   const [time, setTime] = useState('')
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [phone, setPhone] = useState('')
+  const [name, setName] = useState(prefill?.name ?? '')
+  const [email, setEmail] = useState(prefill?.email ?? '')
+  const [phone, setPhone] = useState(prefill?.phone ?? '')
   const [notes, setNotes] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [result, setResult] = useState<BookResult | null>(null)
+  const [notifyState, setNotifyState] = useState<'idle' | 'on' | 'blocked' | 'unsupported'>('idle')
+  const cardRef = useRef<HTMLDivElement | null>(null)
 
   const selectedService = services.find((service) => service.id === serviceId)
   const quickDates = useMemo(() => nextOpenDates(booking, 5), [booking])
@@ -112,13 +167,20 @@ export function BookForm({
 
   const vehicleLabel = [vehicleYear, vehicleMake, vehicleModel].filter(Boolean).join(' ').trim()
 
-  function validateStep(target: 1 | 2 | 3) {
+  useEffect(() => {
+    if (vehicleMake.trim() || vehicleModel.trim()) {
+      rememberVehicle([vehicleYear, vehicleMake, vehicleModel].filter(Boolean).join(' '))
+      window.dispatchEvent(new Event('edge:vehicle'))
+    }
+  }, [vehicleMake, vehicleModel, vehicleYear])
+
+  function validateStep() {
     const next: Record<string, string> = {}
     if (step === 1) {
       if (!serviceId) next.serviceId = 'Choose a service from the list.'
       if (!vehicleMake.trim()) next.vehicleMake = 'Enter the vehicle make.'
       if (!vehicleModel.trim()) next.vehicleModel = 'Enter the vehicle model.'
-      if (!/^(19|20)\d{2}$/.test(vehicleYear)) next.vehicleYear = 'Choose the model year.'
+      if (vehicleYear && !/^(19|20)\d{2}$/.test(vehicleYear)) next.vehicleYear = 'Choose a valid model year.'
     }
     if (step === 2) {
       if (!parseDateStr(date) || date < todayStr()) next.date = 'Choose a date from today onward.'
@@ -126,7 +188,7 @@ export function BookForm({
     }
     if (step === 3) {
       if (name.trim().length < 2) next.name = 'Enter your full name.'
-      if (!EMAIL_PATTERN.test(email.trim())) next.email = 'Enter a valid email address.'
+      if (email.trim() && !EMAIL_PATTERN.test(email.trim())) next.email = 'Enter a valid email address.'
       if (!PHONE_PATTERN.test(phone.trim())) next.phone = 'Enter a phone number we can reach you on.'
     }
     setErrors(next)
@@ -138,10 +200,15 @@ export function BookForm({
     return true
   }
 
-  function goTo(target: 1 | 2 | 3) {
-    if (target > step && !validateStep(target)) return
+  function moveTo(target: 1 | 2 | 3) {
     setStep(target)
     setErrors({})
+    window.requestAnimationFrame(() => scrollToCard(cardRef.current))
+  }
+
+  function goTo(target: 1 | 2 | 3) {
+    if (target > step && !validateStep()) return
+    moveTo(target)
   }
 
   function pickDate(value: string) {
@@ -151,7 +218,7 @@ export function BookForm({
   }
 
   async function submit() {
-    if (!validateStep(3) || submitting) return
+    if (!validateStep() || submitting) return
     setSubmitting(true)
     setFormError('')
     try {
@@ -176,19 +243,29 @@ export function BookForm({
         const fields = (data?.fields ?? {}) as Record<string, string>
         setErrors(fields)
         setFormError(data?.error || 'We could not send your booking. Please call the workshop instead.')
-        if (fields.time || fields.date) setStep(2)
+        if (fields.time || fields.date) moveTo(2)
         else if (fields.serviceId || fields.vehicleMake || fields.vehicleModel || fields.vehicleYear) {
-          setStep(1)
+          moveTo(1)
         }
         return
       }
-      setResult({
+      rememberVehicle(String(data.appointment.vehicle || vehicleLabel))
+      window.dispatchEvent(new Event('edge:vehicle'))
+      const nextResult: BookResult = {
         code: data.code,
         serviceTitle: data.appointment.serviceTitle,
         date: data.appointment.date,
         time: data.appointment.time,
         vehicle: data.appointment.vehicle,
-      })
+        emailed: Boolean(data.emailed),
+      }
+      setResult(nextResult)
+      setNotifyState('Notification' in window ? 'on' : 'unsupported')
+      askForNotifications(
+        `Booking received — ${nextResult.code}`,
+        `${nextResult.serviceTitle} on ${formatBookingDate(nextResult.date)} at ${formatTimeLabel(nextResult.time)}. We will confirm shortly.`,
+      )
+      window.requestAnimationFrame(() => scrollToCard(cardRef.current))
     } catch {
       setFormError('Network error. Check your connection and try again, or call the workshop.')
     } finally {
@@ -205,17 +282,24 @@ export function BookForm({
     setVehicleYear('')
     setDate('')
     setTime('')
-    setName('')
-    setEmail('')
-    setPhone('')
+    setName(prefill?.name ?? '')
+    setEmail(prefill?.email ?? '')
+    setPhone(prefill?.phone ?? '')
     setNotes('')
     setErrors({})
     setFormError('')
+    setNotifyState('idle')
+    window.requestAnimationFrame(() => scrollToCard(cardRef.current))
   }
 
   if (result) {
+    const confirmLink = whatsappLink(
+      whatsappNumber,
+      `Hello ${brandName}, I just booked a service (ref ${result.code}). Service: ${result.serviceTitle}. When: ${formatBookingDate(result.date)} at ${formatTimeLabel(result.time)}. Vehicle: ${result.vehicle}. Please confirm my slot.`,
+    )
+
     return (
-      <div className="success-panel" role="status">
+      <div className="success-panel" role="status" ref={cardRef}>
         <span className="success-panel__icon" aria-hidden="true">
           <Check size={26} />
         </span>
@@ -241,19 +325,29 @@ export function BookForm({
           </div>
         </div>
         <p className="success-panel__text">
-          Keep your reference code handy. The workshop will confirm your slot by phone or email the
-          same working day. If anything changes, message us with the code.
+          Keep your reference code handy. The workshop confirms your slot by phone or WhatsApp the
+          same working day.
+          {result.emailed
+            ? ' A confirmation email is on its way.'
+            : ' Add an email next time if you want a copy in your inbox.'}
         </p>
+        {notifyState !== 'unsupported' ? (
+          <p className="form-note">
+            <BellRing size={15} aria-hidden="true" /> We&apos;ll notify this device about your
+            booking if notifications are allowed.
+          </p>
+        ) : null}
         <div className="success-panel__actions">
-          <a className="btn btn-accent" href={whatsappHref} target="_blank" rel="noopener noreferrer">
-            Message us on WhatsApp
+          <a className="btn btn-wa" href={confirmLink} target="_blank" rel="noopener noreferrer">
+            <WhatsAppGlyph size={16} />
+            Confirm on WhatsApp
             <ArrowUpRight size={16} aria-hidden="true" />
           </a>
           <button type="button" className="btn btn-ghost" onClick={reset}>
             Book another service
           </button>
-          <Link className="btn btn-ghost" href="/">
-            Back to home
+          <Link className="btn btn-ghost" href="/account">
+            Track in My garage
           </Link>
         </div>
       </div>
@@ -261,8 +355,9 @@ export function BookForm({
   }
 
   return (
-    <div className="form-card">
-      <ol className="steps-nav" aria-label="Booking steps">
+    <div className="form-card" ref={cardRef}>
+      <ol className="steps-nav" aria-label="Booking steps" style={{ '--step': step - 1 } as CSSProperties}>
+        <span className="steps-nav__blob" aria-hidden="true" />
         {STEP_LABELS.map((label, index) => {
           const number = (index + 1) as 1 | 2 | 3
           const state = number === step ? 'is-active' : number < step ? 'is-done' : ''
@@ -294,21 +389,28 @@ export function BookForm({
             </p>
 
             <div className="field">
-              <label htmlFor="book-service">Service</label>
-              <select
+              <label htmlFor="book-service" id="book-service-label">
+                Service
+              </label>
+              <ServicePicker
                 id="book-service"
-                className="select"
+                labelId="book-service-label"
+                services={services}
                 value={serviceId}
-                aria-invalid={Boolean(errors.serviceId)}
-                onChange={(event) => setServiceId(event.target.value)}
-              >
-                <option value="">Choose a service…</option>
-                {services.map((service) => (
-                  <option key={service.id} value={service.id}>
-                    {service.title} — {service.startingPrice}
-                  </option>
-                ))}
-              </select>
+                popularLabel={popularLabel}
+                invalid={Boolean(errors.serviceId)}
+                describedBy={selectedService ? 'book-service-hint' : undefined}
+                onChange={(nextId) => {
+                  setServiceId(nextId)
+                  setErrors((previous) => ({ ...previous, serviceId: '' }))
+                }}
+              />
+              {selectedService ? (
+                <p className="field-hint" id="book-service-hint">
+                  <Clock size={13} aria-hidden="true" /> Typical time: {selectedService.duration || 'varies'} ·{' '}
+                  {selectedService.startingPrice || 'On assessment'}
+                </p>
+              ) : null}
               {errors.serviceId ? <p className="field-error">{errors.serviceId}</p> : null}
             </div>
 
@@ -317,8 +419,7 @@ export function BookForm({
                 <span className="field-label">Quick pick your vehicle</span>
                 <div className="quick-vehicles" role="group" aria-label="Quick pick your vehicle">
                   {vehicles.map((vehicle) => {
-                    const active =
-                      vehicleMake === vehicle.make && vehicleModel === vehicle.model
+                    const active = vehicleMake === vehicle.make && vehicleModel === vehicle.model
                     return (
                       <button
                         key={vehicle.id}
@@ -328,11 +429,7 @@ export function BookForm({
                         onClick={() => {
                           setVehicleMake(vehicle.make)
                           setVehicleModel(vehicle.model)
-                          setVehicleYear(
-                            String(Math.min(currentYear, vehicle.yearTo) >= vehicle.yearFrom
-                              ? Math.min(currentYear, vehicle.yearTo)
-                              : vehicle.yearTo),
-                          )
+                          setVehicleYear('')
                           setErrors((previous) => ({
                             ...previous,
                             vehicleMake: '',
@@ -346,7 +443,10 @@ export function BookForm({
                     )
                   })}
                 </div>
-                <p className="field-hint">Or type it in below — both work.</p>
+                <p className="field-hint">
+                  Or type it in below — year is optional. Current year range:{' '}
+                  {vehicles[0]?.yearFrom}–{Math.max(currentYear, vehicles[0]?.yearTo ?? currentYear)}.
+                </p>
               </div>
             ) : null}
 
@@ -378,7 +478,9 @@ export function BookForm({
                 {errors.vehicleModel ? <p className="field-error">{errors.vehicleModel}</p> : null}
               </div>
               <div className="field">
-                <label htmlFor="book-year">Year</label>
+                <label htmlFor="book-year">
+                  Year <span className="field-hint">(optional)</span>
+                </label>
                 <select
                   id="book-year"
                   className="select"
@@ -386,7 +488,7 @@ export function BookForm({
                   aria-invalid={Boolean(errors.vehicleYear)}
                   onChange={(event) => setVehicleYear(event.target.value)}
                 >
-                  <option value="">Select year…</option>
+                  <option value="">Not sure / skip</option>
                   {years.map((year) => (
                     <option key={year} value={year}>
                       {year}
@@ -472,11 +574,8 @@ export function BookForm({
                 </p>
               ) : availableCount === 0 ? (
                 <p className="form-note">
-                  Every slot on {formatBookingDate(date)} is taken. Try another date, or{' '}
-                  <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
-                    message us on WhatsApp
-                  </a>{' '}
-                  and we will squeeze you in if we can.
+                  Every slot on {formatBookingDate(date)} is taken. Try another date, or message us
+                  on WhatsApp and we will squeeze you in if we can.
                 </p>
               ) : (
                 <>
@@ -498,7 +597,9 @@ export function BookForm({
                     ))}
                   </div>
                   <p className="slot-note">
-                    <span>{availableCount} open {availableCount === 1 ? 'slot' : 'slots'}</span>
+                    <span>
+                      {availableCount} open {availableCount === 1 ? 'slot' : 'slots'}
+                    </span>
                     <span>Crossed-out times are fully booked.</span>
                   </p>
                 </>
@@ -524,7 +625,7 @@ export function BookForm({
             <h2 className="step-pane__title">Where do we send the confirmation?</h2>
             <p className="step-pane__hint">
               We only use these details to confirm this booking and let you know when the car is
-              ready.
+              ready. Email is optional — WhatsApp and phone always work.
             </p>
 
             <dl className="summary-box">
@@ -538,9 +639,7 @@ export function BookForm({
               </div>
               <div className="summary-box__row">
                 <dt>When</dt>
-                <dd>
-                  {date ? `${formatBookingDate(date)} · ${formatTimeLabel(time)}` : '—'}
-                </dd>
+                <dd>{date ? `${formatBookingDate(date)} · ${formatTimeLabel(time)}` : '—'}</dd>
               </div>
             </dl>
 
@@ -571,7 +670,9 @@ export function BookForm({
                 {errors.phone ? <p className="field-error">{errors.phone}</p> : null}
               </div>
               <div className="field span-2">
-                <label htmlFor="book-email">Email</label>
+                <label htmlFor="book-email">
+                  Email <span className="field-hint">(optional)</span>
+                </label>
                 <input
                   id="book-email"
                   className="input"
@@ -580,6 +681,7 @@ export function BookForm({
                   autoComplete="email"
                   aria-invalid={Boolean(errors.email)}
                   onChange={(event) => setEmail(event.target.value)}
+                  placeholder="you@example.com"
                 />
                 {errors.email ? <p className="field-error">{errors.email}</p> : null}
               </div>

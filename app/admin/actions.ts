@@ -4,19 +4,29 @@ import crypto from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { isAdminModule, MODULE_KEYS, type AdminModule } from '@/lib/admin-modules'
 import { auth } from '@/lib/auth'
+import { DEFAULT_SETTINGS } from '@/lib/defaults'
+import { getSettings } from '@/lib/data'
 import { ensureSeeded, getDb } from '@/lib/db'
-import { nowIso, slugify } from '@/lib/format'
+import { adminInbox, emailConfigured, sendMail } from '@/lib/email'
+import { formatBookingDate, formatTimeLabel, nowIso, slugify } from '@/lib/format'
+import { buildCampaignMail, unsubscribeToken } from '@/lib/newsletter'
+import { notifyByEmail } from '@/lib/notify'
 import { canAccess, getCurrentUser, type SessionUser } from '@/lib/session'
 import {
   adminCreateSchema,
+  adminSubscriberImportSchema,
+  adminSubscriberSchema,
   adminUpdateSchema,
+  campaignInputSchema,
   faqInputSchema,
   flattenIssues,
+  newsletterSettingsSchema,
   reviewInputSchema,
   serviceInputSchema,
   settingsSchema,
   vehicleInputSchema,
 } from '@/lib/validation'
+import type { CampaignRecipient } from '@/lib/types'
 
 export type ActionResult<T = Record<string, unknown>> =
   | { ok: true; data?: T }
@@ -78,8 +88,61 @@ export async function updateAppointment(
     update.adminNotes = patch.adminNotes.trim()
   }
   await ensureSeeded()
-  const result = await getDb().collection('appointment').updateOne({ _id: id as never }, { $set: update })
+  const db = getDb()
+  const result = await db.collection('appointment').updateOne({ _id: id as never }, { $set: update })
   if (!result.matchedCount) return invalidId()
+
+  if (patch.status === 'confirmed' || patch.status === 'completed') {
+    const appointment = await db.collection('appointment').findOne({ _id: id as never })
+    if (appointment) {
+      const settings = await getSettings().catch(() => null)
+      const brand = settings?.brandName ?? 'Edge Automotive Hub'
+      const email = String(appointment.email || '')
+      const when = `${formatBookingDate(String(appointment.date || ''))} at ${formatTimeLabel(String(appointment.time || ''))}`
+      const vehicle = [appointment.vehicleYear, appointment.vehicleMake, appointment.vehicleModel]
+        .filter(Boolean)
+        .join(' ')
+      const confirmed = patch.status === 'confirmed'
+      const title = confirmed ? 'Booking confirmed' : 'Service completed'
+      const body = confirmed
+        ? `Your ${appointment.serviceTitle} booking for ${when} is confirmed. Reference ${appointment.code}.`
+        : `Your ${appointment.serviceTitle} is ready for collection. Reference ${appointment.code}. Thank you for choosing ${brand}.`
+      await notifyByEmail(email || undefined, {
+        userId: appointment.userId ? String(appointment.userId) : undefined,
+        title,
+        body,
+        href: '/account',
+      })
+      if (email && settings) {
+        await sendMail({
+          to: email,
+          replyTo: adminInbox(settings.email),
+          subject: `${title} — ${appointment.code} at ${brand}`,
+          text: confirmed
+            ? [
+                `Hi ${appointment.name},`,
+                '',
+                `Great news — your ${appointment.serviceTitle} booking is confirmed for ${when}.`,
+                `Vehicle: ${vehicle}`,
+                `Reference: ${appointment.code}`,
+                '',
+                `Need to reschedule? Call ${settings.phone} or WhatsApp wa.me/${settings.whatsapp}.`,
+                `${brand} · ${settings.address}`,
+              ].join('\n')
+            : [
+                `Hi ${appointment.name},`,
+                '',
+                `Your ${appointment.serviceTitle} is complete and the ${vehicle} is ready for collection.`,
+                `Reference: ${appointment.code}`,
+                '',
+                `Your repair is backed for 12 months / 12,000 km. If anything does not feel right, call ${settings.phone}.`,
+                `${brand} · ${settings.address}`,
+              ].join('\n'),
+        })
+      }
+    }
+  }
+
   revalidatePath('/admin')
   revalidatePath('/admin/appointments')
   return { ok: true }
@@ -102,6 +165,8 @@ export async function saveService(input: unknown): Promise<ActionResult<{ id: st
   const record = {
     title: data.title,
     category: data.category,
+    group: data.group || '',
+    popular: data.popular,
     icon: data.icon || 'diagnostics',
     summary: data.summary,
     description: data.description.map((item) => item.trim()).filter(Boolean),
@@ -238,8 +303,52 @@ export async function updateQuote(
     update.estimateNotes = patch.estimateNotes.trim()
   }
   await ensureSeeded()
-  const result = await getDb().collection('quote').updateOne({ _id: id as never }, { $set: update })
+  const db = getDb()
+  const result = await db.collection('quote').updateOne({ _id: id as never }, { $set: update })
   if (!result.matchedCount) return invalidId()
+
+  if (patch.status || patch.estimate !== undefined) {
+    const quote = await db.collection('quote').findOne({ _id: id as never })
+    if (quote && quote.email) {
+      const settings = await getSettings().catch(() => null)
+      const brand = settings?.brandName ?? 'Edge Automotive Hub'
+      const email = String(quote.email)
+      const estimate = String(quote.estimate || '')
+      const isQuoted = quote.status === 'quoted' || estimate
+      if (isQuoted) {
+        const title = estimate ? `Your quote is ready — ${quote.code}` : `Quote ${quote.code} updated`
+        const body = estimate
+          ? `${quote.serviceTitle} for the ${quote.vehicle}: ${estimate}. ${quote.estimateNotes || ''}`.trim()
+          : `We have updated your quote request for the ${quote.vehicle}. Reference ${quote.code}.`
+        await notifyByEmail(email, {
+          userId: quote.userId ? String(quote.userId) : undefined,
+          title,
+          body,
+          href: '/account',
+        })
+        await sendMail({
+          to: email,
+          replyTo: adminInbox(settings?.email),
+          subject: `${title} at ${brand}`,
+          text: [
+            `Hi ${quote.name},`,
+            '',
+            `Good news — your ${quote.serviceTitle} quote is ready.`,
+            `Vehicle: ${quote.vehicle}`,
+            estimate ? `Estimate: ${estimate}` : '',
+            quote.estimateNotes || '',
+            '',
+            `Reference: ${quote.code}. This estimate is valid for 30 days.`,
+            `To accept or ask a question, call ${settings?.phone ?? ''} or reply to this email.`,
+            `${brand} · ${settings?.address ?? ''}`,
+          ]
+            .filter((line) => line !== '')
+            .join('\n'),
+        })
+      }
+    }
+  }
+
   revalidatePath('/admin')
   revalidatePath('/admin/quotes')
   return { ok: true }
@@ -292,17 +401,32 @@ export async function saveReview(input: unknown): Promise<ActionResult<{ id: str
     updatedAt: now,
   }
   if (data.id) {
-    const result = await collection.updateOne({ _id: data.id as never }, { $set: record })
+    // Editing a sample testimonial turns it into a real one.
+    const result = await collection.updateOne(
+      { _id: data.id as never },
+      { $set: { ...record, seed: false } },
+    )
     if (!result.matchedCount) return invalidId()
     revalidateSite()
     revalidatePath('/admin/reviews')
     return { ok: true, data: { id: data.id } }
   }
   const id = crypto.randomUUID()
-  await collection.insertOne({ _id: id as never, ...record, createdAt: now })
+  await collection.insertOne({ _id: id as never, ...record, seed: false, createdAt: now })
   revalidateSite()
   revalidatePath('/admin/reviews')
   return { ok: true, data: { id } }
+}
+
+export async function clearSampleReviews(): Promise<ActionResult<{ removed: number }>> {
+  const g = await guard('reviews')
+  if (!g.ok) return g
+  await ensureSeeded()
+  const result = await getDb().collection('review').deleteMany({ seed: true })
+  revalidateSite()
+  revalidatePath('/admin/reviews')
+  revalidatePath('/admin')
+  return { ok: true, data: { removed: result.deletedCount } }
 }
 
 export async function deleteReview(id: string): Promise<ActionResult> {
@@ -559,5 +683,471 @@ export async function deleteAdmin(id: string): Promise<ActionResult> {
     db.collection('session').deleteMany({ userId: id }),
   ])
   revalidatePath('/admin/superadmin')
+  return { ok: true }
+}
+
+/* ---------------- newsletter subscribers ---------------- */
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const CAMPAIGN_BATCH_SIZE = 5
+
+export interface CampaignProgress {
+  total: number
+  sent: number
+  failed: number
+  pending: number
+  status: 'sending' | 'sent'
+}
+
+function campaignProgress(recipients: CampaignRecipient[], status?: 'sending' | 'sent'): CampaignProgress {
+  const sent = recipients.filter((recipient) => recipient.status === 'sent').length
+  const failed = recipients.filter((recipient) => recipient.status === 'failed').length
+  const pending = recipients.filter((recipient) => recipient.status === 'pending').length
+  return {
+    total: recipients.length,
+    sent,
+    failed,
+    pending,
+    status: status ?? (pending > 0 ? 'sending' : 'sent'),
+  }
+}
+
+function isDuplicateKey(error: unknown) {
+  return Boolean(error && typeof error === 'object' && (error as { code?: number }).code === 11000)
+}
+
+export async function saveSubscriber(input: unknown): Promise<ActionResult<{ id: string }>> {
+  const g = await guard('subscribers')
+  if (!g.ok) return g
+  const parsed = adminSubscriberSchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, error: 'Please check the highlighted fields.', fields: flattenIssues(parsed.error) }
+  }
+  const data = parsed.data
+  const email = data.email.toLowerCase()
+  await ensureSeeded()
+  const subscribers = getDb().collection('subscriber')
+  const now = nowIso()
+  let savedId = data.id ?? ''
+
+  try {
+    if (data.id) {
+      const existing = await subscribers.findOne({ _id: data.id as never })
+      if (!existing) return invalidId()
+      const result = await subscribers.updateOne(
+        { _id: data.id as never },
+        {
+          $set: {
+            name: data.name,
+            email,
+            source: data.source || String(existing.source ?? 'manual'),
+            active: data.active,
+            updatedAt: now,
+          },
+        },
+      )
+      if (!result.matchedCount) return invalidId()
+    } else {
+      const existing = await subscribers.findOne({ email })
+      if (existing) {
+        return { ok: false, error: 'That email is already on the list.', fields: { email: 'Already subscribed.' } }
+      }
+      savedId = crypto.randomUUID()
+      await subscribers.insertOne({
+        _id: savedId as never,
+        name: data.name,
+        email,
+        source: data.source || 'manual',
+        active: data.active,
+        unsubscribeToken: unsubscribeToken(),
+        createdAt: now,
+        updatedAt: now,
+      })
+    }
+  } catch (error) {
+    if (isDuplicateKey(error)) {
+      return { ok: false, error: 'That email is already on the list.', fields: { email: 'Already subscribed.' } }
+    }
+    throw error
+  }
+
+  revalidatePath('/admin/subscribers')
+  return { ok: true, data: { id: savedId } }
+}
+
+export async function updateSubscriber(id: string, patch: { active?: boolean }): Promise<ActionResult> {
+  const g = await guard('subscribers')
+  if (!g.ok) return g
+  if (typeof id !== 'string' || !id) return invalidId()
+  await ensureSeeded()
+  const result = await getDb()
+    .collection('subscriber')
+    .updateOne(
+      { _id: id as never },
+      { $set: { active: Boolean(patch.active), updatedAt: nowIso() } },
+    )
+  if (!result.matchedCount) return invalidId()
+  revalidatePath('/admin/subscribers')
+  return { ok: true }
+}
+
+export async function deleteSubscriber(id: string): Promise<ActionResult> {
+  const g = await guard('subscribers')
+  if (!g.ok) return g
+  if (typeof id !== 'string' || !id) return invalidId()
+  await ensureSeeded()
+  const result = await getDb().collection('subscriber').deleteOne({ _id: id as never })
+  if (!result.deletedCount) return invalidId()
+  revalidatePath('/admin/subscribers')
+  return { ok: true }
+}
+
+export async function bulkUpdateSubscribers(
+  ids: unknown,
+  action: unknown,
+): Promise<ActionResult<{ count: number }>> {
+  const g = await guard('subscribers')
+  if (!g.ok) return g
+  const list = Array.isArray(ids)
+    ? Array.from(new Set(ids.filter((id): id is string => typeof id === 'string' && id.length > 0))).slice(0, 2000)
+    : []
+  if (!list.length) return { ok: false, error: 'Select at least one subscriber first.' }
+  if (action !== 'activate' && action !== 'deactivate' && action !== 'delete') {
+    return { ok: false, error: 'Unknown bulk action.' }
+  }
+  await ensureSeeded()
+  const subscribers = getDb().collection('subscriber')
+  if (action === 'delete') {
+    const result = await subscribers.deleteMany({ _id: { $in: list as never[] } })
+    revalidatePath('/admin/subscribers')
+    return { ok: true, data: { count: result.deletedCount } }
+  }
+  const result = await subscribers.updateMany(
+    { _id: { $in: list as never[] } },
+    { $set: { active: action === 'activate', updatedAt: nowIso() } },
+  )
+  revalidatePath('/admin/subscribers')
+  return { ok: true, data: { count: result.modifiedCount } }
+}
+
+export async function importSubscribers(
+  input: unknown,
+): Promise<ActionResult<{ added: number; skipped: number; invalid: number }>> {
+  const g = await guard('subscribers')
+  if (!g.ok) return g
+  const parsed = adminSubscriberImportSchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, error: 'Please check the imported list.', fields: flattenIssues(parsed.error) }
+  }
+  const source = parsed.data.source || 'import'
+  const now = nowIso()
+  const seen = new Set<string>()
+  // Build one upsert per unique valid address so existing subscribers are left untouched.
+  const ops = []
+  let invalid = 0
+  for (const row of parsed.data.rows) {
+    const email = row.email.trim().toLowerCase()
+    if (!EMAIL_RE.test(email) || email.length > 160) {
+      invalid += 1
+      continue
+    }
+    if (seen.has(email)) continue
+    seen.add(email)
+    const name = row.name.trim().slice(0, 80) || email.split('@')[0]
+    ops.push({
+      updateOne: {
+        filter: { email },
+        update: {
+          $setOnInsert: {
+            _id: crypto.randomUUID() as never,
+            name,
+            email,
+            source,
+            active: true,
+            unsubscribeToken: unsubscribeToken(),
+            createdAt: now,
+            updatedAt: now,
+          },
+        },
+        upsert: true,
+      },
+    })
+  }
+  if (!ops.length) return { ok: true, data: { added: 0, skipped: 0, invalid } }
+
+  await ensureSeeded()
+  const result = await getDb().collection('subscriber').bulkWrite(ops, { ordered: false })
+  revalidatePath('/admin/subscribers')
+  return { ok: true, data: { added: result.upsertedCount, skipped: ops.length - result.upsertedCount, invalid } }
+}
+
+/* ---------------- newsletter campaigns ---------------- */
+
+export async function saveCampaign(input: unknown): Promise<ActionResult<{ id: string }>> {
+  const g = await guard('subscribers')
+  if (!g.ok) return g
+  const parsed = campaignInputSchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, error: 'Please check the highlighted fields.', fields: flattenIssues(parsed.error) }
+  }
+  const data = parsed.data
+  await ensureSeeded()
+  const collection = getDb().collection('newsletterCampaign')
+  const now = nowIso()
+  const record = {
+    subject: data.subject,
+    preview: data.preview,
+    body: data.body,
+    updatedAt: now,
+  }
+
+  if (data.id) {
+    const existing = await collection.findOne({ _id: data.id as never })
+    if (!existing) return invalidId()
+    if (existing.status !== 'draft') {
+      return { ok: false, error: 'This campaign has already gone out. Duplicate it to make changes.' }
+    }
+    await collection.updateOne({ _id: data.id as never }, { $set: record })
+    revalidatePath('/admin/subscribers')
+    return { ok: true, data: { id: data.id } }
+  }
+
+  const id = crypto.randomUUID()
+  await collection.insertOne({
+    _id: id as never,
+    ...record,
+    status: 'draft',
+    recipients: [],
+    sentAt: null,
+    createdBy: g.user.name || g.user.email || 'Admin',
+    createdAt: now,
+  })
+  revalidatePath('/admin/subscribers')
+  return { ok: true, data: { id } }
+}
+
+export async function deleteCampaign(id: string): Promise<ActionResult> {
+  const g = await guard('subscribers')
+  if (!g.ok) return g
+  if (typeof id !== 'string' || !id) return invalidId()
+  await ensureSeeded()
+  const result = await getDb().collection('newsletterCampaign').deleteOne({ _id: id as never })
+  if (!result.deletedCount) return invalidId()
+  revalidatePath('/admin/subscribers')
+  return { ok: true }
+}
+
+export async function sendCampaignTest(id: string, email: string): Promise<ActionResult> {
+  const g = await guard('subscribers')
+  if (!g.ok) return g
+  if (!emailConfigured()) {
+    return {
+      ok: false,
+      error: 'Email delivery is not set up yet. Add RESEND_API_KEY and EMAIL_FROM to the environment first.',
+    }
+  }
+  if (typeof id !== 'string' || !id) return invalidId()
+  const to = String(email ?? '').trim().toLowerCase()
+  if (!EMAIL_RE.test(to)) return { ok: false, error: 'Enter a valid email address for the test.', fields: { testEmail: 'Enter a valid email address.' } }
+
+  await ensureSeeded()
+  const campaign = await getDb().collection('newsletterCampaign').findOne({ _id: id as never })
+  if (!campaign) return invalidId()
+  const settings = await getSettings()
+  const mail = buildCampaignMail(
+    { subject: String(campaign.subject ?? ''), preview: String(campaign.preview ?? ''), body: String(campaign.body ?? '') },
+    { name: g.user.name || 'there' },
+    settings,
+  )
+  const sent = await sendMail({
+    to,
+    replyTo: adminInbox(settings.email),
+    subject: `[Test] ${mail.subject}`,
+    text: `This is a test send. Your subscribers will receive the real campaign.\n\n${mail.text}`,
+    html: mail.html,
+  })
+  if (!sent) {
+    return { ok: false, error: 'The email provider rejected the test message. Check RESEND_API_KEY and EMAIL_FROM.' }
+  }
+  return { ok: true }
+}
+
+// Sends the next small batch of a campaign so each request stays quick.
+// Calling it again picks up exactly where it stopped, which also makes a
+// half-finished send safe to resume from the dashboard.
+export async function sendCampaignBatch(
+  id: string,
+  options?: { retryFailed?: boolean },
+): Promise<ActionResult<CampaignProgress>> {
+  const g = await guard('subscribers')
+  if (!g.ok) return g
+  if (!emailConfigured()) {
+    return {
+      ok: false,
+      error: 'Email delivery is not set up yet. Add RESEND_API_KEY and EMAIL_FROM to the environment first.',
+    }
+  }
+  if (typeof id !== 'string' || !id) return invalidId()
+  await ensureSeeded()
+  const db = getDb()
+  const collection = db.collection('newsletterCampaign')
+  const campaign = await collection.findOne({ _id: id as never })
+  if (!campaign) return invalidId()
+
+  let recipients: CampaignRecipient[] = Array.isArray(campaign.recipients)
+    ? (campaign.recipients as CampaignRecipient[]).map((recipient) => ({ ...recipient }))
+    : []
+  const now = nowIso()
+
+  if (recipients.length === 0) {
+    const subscribers = await db
+      .collection('subscriber')
+      .find({ active: { $ne: false } })
+      .sort({ createdAt: 1 })
+      .toArray()
+    if (!subscribers.length) {
+      return { ok: false, error: 'There are no active subscribers to send to yet.' }
+    }
+    const missingTokens = subscribers.filter((subscriber) => !subscriber.unsubscribeToken)
+    if (missingTokens.length) {
+      await db.collection('subscriber').bulkWrite(
+        missingTokens.map((subscriber) => ({
+          updateOne: {
+            filter: { _id: subscriber._id },
+            update: { $set: { unsubscribeToken: unsubscribeToken(), updatedAt: now } },
+          },
+        })),
+      )
+    }
+    recipients = subscribers.map((subscriber) => ({
+      email: String(subscriber.email ?? '').toLowerCase(),
+      name: String(subscriber.name ?? ''),
+      status: 'pending' as const,
+    }))
+  } else if (options?.retryFailed) {
+    recipients = recipients.map((recipient) =>
+      recipient.status === 'failed'
+        ? { email: recipient.email, name: recipient.name, status: 'pending' as const }
+        : recipient,
+    )
+  }
+
+  const pending = recipients.filter((recipient) => recipient.status === 'pending')
+  if (pending.length === 0) {
+    const status = 'sent' as const
+    await collection.updateOne(
+      { _id: campaign._id },
+      { $set: { recipients, status, sentAt: campaign.sentAt || now, updatedAt: now } },
+    )
+    revalidatePath('/admin/subscribers')
+    return { ok: true, data: campaignProgress(recipients, status) }
+  }
+
+  const batch = pending.slice(0, CAMPAIGN_BATCH_SIZE)
+  const settings = await getSettings()
+  const subscriberDocs = await db
+    .collection('subscriber')
+    .find({ email: { $in: batch.map((recipient) => recipient.email) } })
+    .toArray()
+  const tokens = new Map(
+    subscriberDocs.map((subscriber) => [
+      String(subscriber.email ?? '').toLowerCase(),
+      subscriber.unsubscribeToken ? String(subscriber.unsubscribeToken) : undefined,
+    ]),
+  )
+
+  const outcomes = await Promise.all(
+    batch.map(async (recipient) => {
+      const mail = buildCampaignMail(
+        {
+          subject: String(campaign.subject ?? ''),
+          preview: String(campaign.preview ?? ''),
+          body: String(campaign.body ?? ''),
+        },
+        { name: recipient.name, unsubscribeToken: tokens.get(recipient.email) },
+        settings,
+      )
+      const ok = await sendMail({
+        to: recipient.email,
+        replyTo: adminInbox(settings.email),
+        subject: mail.subject,
+        text: mail.text,
+        html: mail.html,
+      })
+      return { email: recipient.email, ok }
+    }),
+  )
+
+  const outcomeByEmail = new Map(outcomes.map((outcome) => [outcome.email, outcome.ok]))
+  const batchEmails = new Set(batch.map((recipient) => recipient.email))
+  const sentAt = nowIso()
+  recipients = recipients.map((recipient) => {
+    if (!batchEmails.has(recipient.email) || recipient.status !== 'pending') return recipient
+    if (outcomeByEmail.get(recipient.email)) {
+      return { email: recipient.email, name: recipient.name, status: 'sent' as const, sentAt }
+    }
+    return {
+      email: recipient.email,
+      name: recipient.name,
+      status: 'failed' as const,
+      error: 'The email provider rejected or timed out on this address.',
+    }
+  })
+
+  const remaining = recipients.filter((recipient) => recipient.status === 'pending').length
+  const status = remaining > 0 ? ('sending' as const) : ('sent' as const)
+  await collection.updateOne(
+    { _id: campaign._id },
+    {
+      $set: {
+        recipients,
+        status,
+        ...(status === 'sent' ? { sentAt: campaign.sentAt || sentAt } : {}),
+        updatedAt: sentAt,
+      },
+    },
+  )
+  revalidatePath('/admin/subscribers')
+  return { ok: true, data: campaignProgress(recipients, status) }
+}
+
+/* ---------------- newsletter section content ---------------- */
+
+export async function updateNewsletterSection(input: unknown): Promise<ActionResult> {
+  const g = await guard('subscribers')
+  if (!g.ok) return g
+  const parsed = newsletterSettingsSchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, error: 'Please check the highlighted fields.', fields: flattenIssues(parsed.error) }
+  }
+  const data = parsed.data
+  const perks = data.perks.map((perk) => perk.trim()).filter(Boolean)
+  if (!perks.length) {
+    return { ok: false, error: 'Add at least one benefit.', fields: { perks: 'Add at least one benefit.' } }
+  }
+  await ensureSeeded()
+  await getDb()
+    .collection('settings')
+    .updateOne(
+      { _id: 'site' as never },
+      {
+        $set: {
+          newsletter: {
+            ...DEFAULT_SETTINGS.newsletter,
+            eyebrow: data.eyebrow,
+            titleLead: data.titleLead,
+            titleTail: data.titleTail,
+            lead: data.lead,
+            perks,
+            finePrint: data.finePrint,
+            successTitle: data.successTitle,
+          },
+          updatedAt: nowIso(),
+        },
+      },
+      { upsert: true },
+    )
+  revalidateSite()
+  revalidatePath('/admin/subscribers')
   return { ok: true }
 }

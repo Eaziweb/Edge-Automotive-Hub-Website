@@ -17,14 +17,15 @@ export const auth = betterAuth({
   baseURL,
   emailAndPassword: {
     enabled: true,
-    // Admin accounts are created only by a superadmin from the team page.
-    disableSignUp: true,
+    // Customers can create their own accounts. Staff accounts are only ever
+    // created server-side by a superadmin (see app/admin/actions.ts).
+    disableSignUp: false,
     minPasswordLength: 10,
     maxPasswordLength: 128,
   },
   user: {
     additionalFields: {
-      role: { type: 'string', required: false, defaultValue: 'admin', input: false },
+      role: { type: 'string', required: false, defaultValue: 'customer', input: false },
       permissions: { type: 'string[]', required: false, defaultValue: [], input: false },
       active: { type: 'boolean', required: false, defaultValue: true, input: false },
     },
@@ -58,6 +59,18 @@ export const auth = betterAuth({
     updateAge: 60 * 60 * 24,
   },
   databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => ({
+          data: {
+            ...user,
+            role: 'customer',
+            permissions: [],
+            active: true,
+          },
+        }),
+      },
+    },
     session: {
       create: {
         before: async (session) => {

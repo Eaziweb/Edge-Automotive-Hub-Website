@@ -41,6 +41,29 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   }
 }
 
+export interface AccountUser {
+  id: string
+  name: string
+  email: string
+  role: Role
+}
+
+// Any signed-in account (customers included). Admin-only pages must keep using
+// getCurrentUser/requireUser so customer sessions never reach the admin area.
+export async function getAccountUser(): Promise<AccountUser | null> {
+  try {
+    const session = await auth.api.getSession({ headers: await headers() })
+    if (!session?.user) return null
+    const user = session.user as typeof session.user & { role?: string; active?: boolean }
+    if (user.active === false) return null
+    const role: Role =
+      user.role === 'superadmin' || user.role === 'admin' ? user.role : 'customer'
+    return { id: user.id, name: user.name, email: user.email, role }
+  } catch {
+    return null
+  }
+}
+
 export function canAccess(user: SessionUser, module: AdminModule) {
   return user.role === 'superadmin' || user.permissions.includes(module)
 }

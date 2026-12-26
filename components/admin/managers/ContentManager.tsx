@@ -345,15 +345,6 @@ export function ContentManager({ initial }: { initial: SiteSettings }) {
         </Section>
 
         <Section number="04" title="Homepage hero" hint="The big two-tone headline, photo and floating details">
-          <div className="field">
-            <label htmlFor="set-hero-eyebrow">Eyebrow line</label>
-            <input
-              id="set-hero-eyebrow"
-              className="input"
-              value={settings.hero.eyebrow}
-              onChange={(event) => set('hero.eyebrow', event.target.value)}
-            />
-          </div>
           <div className="adm-grid2">
             <div className="field">
               <label htmlFor="set-hero-thin">Thin outlined line</label>
@@ -405,21 +396,23 @@ export function ContentManager({ initial }: { initial: SiteSettings }) {
           </div>
           <div className="adm-grid2">
             <div className="field">
-              <label htmlFor="set-hero-badgetitle">Overlay badge label</label>
+              <label htmlFor="set-hero-badgetitle">Seal caption</label>
               <input
                 id="set-hero-badgetitle"
                 className="input"
                 value={settings.hero.badgeTitle}
                 onChange={(event) => set('hero.badgeTitle', event.target.value)}
+                placeholder="Workshop"
               />
             </div>
             <div className="field">
-              <label htmlFor="set-hero-badgetext">Overlay badge text</label>
+              <label htmlFor="set-hero-badgetext">Seal top arc</label>
               <input
                 id="set-hero-badgetext"
                 className="input"
                 value={settings.hero.badgeText}
                 onChange={(event) => set('hero.badgeText', event.target.value)}
+                placeholder="12-month warranty · Fixed quote"
               />
             </div>
             <div className="field">
@@ -444,9 +437,9 @@ export function ContentManager({ initial }: { initial: SiteSettings }) {
           </div>
         </Section>
 
-        <Section number="05" title="Scrolling ticker & numbers" hint="The dark marquee under the hero and the stats band">
+        <Section number="05" title="Specialty strip & numbers" hint="The line of specialties under the hero and the stats band">
           <TextListEditor
-            label="Ticker items"
+            label="Specialty strip items"
             hint="one phrase per line"
             value={settings.marquee}
             onChange={(value) => set('marquee', value)}
@@ -721,6 +714,19 @@ export function ContentManager({ initial }: { initial: SiteSettings }) {
               onChange={(event) => set('booking.note', event.target.value)}
             />
             {err('booking.openTime') || err('booking.closeTime') || err('booking.capacity')}
+          </div>
+          <div className="field">
+            <label htmlFor="set-popular-title">Popular services heading</label>
+            <input
+              id="set-popular-title"
+              className="input"
+              value={settings.booking.popularTitle}
+              onChange={(event) => set('booking.popularTitle', event.target.value)}
+              placeholder="Popular with Lagos drivers"
+            />
+            <p className="field-hint">
+              Shown above the services marked “Popular” in the booking form’s service picker.
+            </p>
           </div>
           <div className="field">
             <label htmlFor="set-quote-intro">Quote page intro</label>

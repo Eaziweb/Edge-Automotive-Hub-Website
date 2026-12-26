@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
 import { getSettings, getVehicles } from '@/lib/data'
 import { Reveal } from '@/components/site/Reveal'
+import { PageHead } from '@/components/site/PageHead'
 import { VehicleCard } from '@/components/site/VehicleCard'
 import { CtaBand } from '@/components/site/CtaBand'
 
@@ -19,32 +20,22 @@ export default async function VehiclesPage() {
 
   return (
     <>
-      <div className="page-head">
-        <div className="shell">
-          <nav aria-label="Breadcrumb">
-            <ol className="crumbs">
-              <li>
-                <Link href="/">Home</Link>
-              </li>
-              <li aria-current="page">Vehicles</li>
-            </ol>
-          </nav>
-          <h1 className="page-head__title display display-xl">
-            <span className="line display--outline">Cars we</span>
+      <PageHead
+        crumbs={[{ label: 'Home', href: '/' }, { label: 'Vehicles' }]}
+        title={
+          <>
+            <span className="line">Cars we</span>
             <span className="line">look after.</span>
-          </h1>
-          <p className="lead page-head__sub">
-            Our bays handle everything from compact hatchbacks to commercial vans — petrol, diesel,
-            hybrid and electric. Here are some of the models owners bring us most.
-          </p>
-        </div>
-      </div>
+          </>
+        }
+        lead="From Toyota Corollas and Camrys to HiAce buses, Siennas, Highlanders and Hilux pickups — the cars Lagos actually drives. Petrol, diesel, hybrid and electric all welcome."
+        art={{ src: '/images/art-vehicles.webp', alt: 'Illustration of a driver holding car keys beside a sedan.' }}
+      />
 
       <section className="section">
         <div className="shell">
           <Reveal className="section-head">
             <div>
-              <p className="kicker">The forecourt</p>
               <h2 className="display display-md section-head__title">Common makes &amp; models.</h2>
             </div>
             <div className="section-head__aside">

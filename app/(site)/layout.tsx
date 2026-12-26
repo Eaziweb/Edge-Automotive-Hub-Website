@@ -4,11 +4,11 @@ import { clampText } from '@/lib/format'
 import { SiteHeader } from '@/components/site/SiteHeader'
 import { SiteFooter } from '@/components/site/SiteFooter'
 import { FloatingActions } from '@/components/site/FloatingActions'
+import { getLang } from '@/lib/i18n-server'
 import { InstallPrompt } from '@/components/pwa/InstallPrompt'
 import { ServiceWorkerRegister } from '@/components/pwa/ServiceWorkerRegister'
 
 export const dynamic = 'force-dynamic'
-
 export async function generateMetadata(): Promise<Metadata> {
   try {
     const settings = await getSettings()
@@ -33,20 +33,20 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const [settings, services] = await Promise.all([getSettings(), getServices()])
+  const [settings, services, lang] = await Promise.all([getSettings(), getServices(), getLang()])
+  const navServices = services.map(({ slug, title }) => ({ slug, title }))
 
   return (
     <div className="site">
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <SiteHeader settings={settings} />
+      <SiteHeader settings={settings} lang={lang} />
       <div className="site-main">
-        <div className="site-rails" aria-hidden="true" />
         <main id="main">{children}</main>
       </div>
-      <SiteFooter settings={settings} services={services} />
-      <FloatingActions settings={settings} />
+      <SiteFooter settings={settings} services={services} lang={lang} />
+      <FloatingActions settings={settings} services={navServices} />
       <InstallPrompt />
       <ServiceWorkerRegister />
     </div>

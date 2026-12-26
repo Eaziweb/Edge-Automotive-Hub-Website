@@ -1,29 +1,30 @@
-import { Fragment, type CSSProperties } from 'react'
+import { iconForTitle } from '@/lib/services'
+import { ServiceIcon } from './ServiceIcon'
 
-export function Ticker({ items, duration = 48 }: { items: string[]; duration?: number }) {
+export function Ticker({ items }: { items: string[] }) {
   if (!items.length) return null
 
-  const group = (hidden: boolean) => (
-    <div className="marquee__group ticker__item" aria-hidden={hidden || undefined}>
-      {items.map((item, index) => (
-        <Fragment key={`${item}-${index}`}>
-          <span>{item}</span>
-          <span className="ticker__sep" aria-hidden="true" />
-        </Fragment>
-      ))}
-    </div>
-  )
+  const loop = [...items, ...items]
 
   return (
-    <div className="ticker on-ink">
-      <div
-        className="marquee"
-        style={{ '--marquee-duration': `${duration}s`, '--marquee-gap': '1.6rem' } as CSSProperties}
-      >
-        <div className="marquee__track">
-          {group(false)}
-          {group(true)}
-        </div>
+    <div className="ticker" role="marquee" aria-label="What we do">
+      <div className="ticker__track">
+        {loop.map((item, index) => {
+          const emergency = /emergency|recovery|24\/7/i.test(item)
+          return (
+            <span
+              key={`${item}-${index}`}
+              className={`ticker__item${emergency ? ' is-emergency' : ''}`}
+              aria-hidden={index >= items.length ? 'true' : undefined}
+            >
+              <span className="ticker__icon" aria-hidden="true">
+                <ServiceIcon name={iconForTitle(item)} />
+              </span>
+              {item}
+              <span className="ticker__sep" aria-hidden="true" />
+            </span>
+          )
+        })}
       </div>
     </div>
   )

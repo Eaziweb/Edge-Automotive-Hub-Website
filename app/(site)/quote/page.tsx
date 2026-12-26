@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getServices, getSettings } from '@/lib/data'
-import { isCloudinaryConfigured } from '@/lib/cloudinary'
 import { telLink, whatsappLink } from '@/lib/format'
 import { QuoteForm } from '@/components/site/QuoteForm'
+import { PageHead } from '@/components/site/PageHead'
 import { Reveal } from '@/components/site/Reveal'
 
 export const dynamic = 'force-dynamic'
@@ -26,27 +26,20 @@ export default async function QuotePage({
   ])
   const options = services.map(({ id, title }) => ({ id, title }))
   const initialServiceId = services.find((service) => service.slug === serviceParam)?.id
-  const uploadsEnabled = isCloudinaryConfigured()
 
   return (
     <>
-      <div className="page-head">
-        <div className="shell">
-          <nav aria-label="Breadcrumb">
-            <ol className="crumbs">
-              <li>
-                <Link href="/">Home</Link>
-              </li>
-              <li aria-current="page">Request a quote</li>
-            </ol>
-          </nav>
-          <h1 className="page-head__title display display-xl">
-            <span className="line display--outline">Request a</span>
+      <PageHead
+        crumbs={[{ label: 'Home', href: '/' }, { label: 'Request a quote' }]}
+        title={
+          <>
+            <span className="line">Request a</span>
             <span className="line">quote.</span>
-          </h1>
-          <p className="lead page-head__sub">{settings.quote.intro}</p>
-        </div>
-      </div>
+          </>
+        }
+        lead={settings.quote.intro}
+        art={{ src: '/images/art-quote.webp', alt: 'Illustration of a customer photographing a car to request a quote.' }}
+      />
 
       <section className="section">
         <div className="shell form-layout">
@@ -54,7 +47,6 @@ export default async function QuotePage({
             <QuoteForm
               services={options}
               initialServiceId={initialServiceId}
-              uploadsEnabled={uploadsEnabled}
               whatsappHref={whatsappLink(
                 settings.whatsapp,
                 `Hello ${settings.brandName} — I would like to send photos for a quote request.`,
@@ -67,9 +59,9 @@ export default async function QuotePage({
               <h2 className="info-card__title">How the estimate works</h2>
               <ul className="info-card__list">
                 <li>Photos and your description are reviewed by a technician, not a salesperson.</li>
-                <li>You receive a fixed-price estimate with parts and labour separated.</li>
+                <li>You receive a fixed-price estimate in naira with parts and labour separated.</li>
                 <li>If stripping the car down reveals more, we call before touching anything else.</li>
-                <li>Estimates are valid for 30 days.</li>
+                <li>Estimates are valid for 30 days. You also get a copy by email.</li>
               </ul>
               <p className="info-card__text">
                 Prefer to book straight away? Head to{' '}

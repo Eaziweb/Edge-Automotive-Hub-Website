@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { PhoneCall } from 'lucide-react'
+import { MessageCircle, PhoneCall } from 'lucide-react'
 import { getSettings } from '@/lib/data'
 import { telLink, whatsappLink } from '@/lib/format'
 import { EmergencyForm } from '@/components/site/EmergencyForm'
+import { PageHead } from '@/components/site/PageHead'
 import { Reveal } from '@/components/site/Reveal'
 
 export const dynamic = 'force-dynamic'
@@ -20,32 +20,35 @@ export default async function EmergencyPage() {
 
   return (
     <>
-      <div className="page-head page-head--ink on-ink">
-        <div className="shell">
-          <nav aria-label="Breadcrumb">
-            <ol className="crumbs">
-              <li>
-                <Link href="/">Home</Link>
-              </li>
-              <li aria-current="page">Roadside help</li>
-            </ol>
-          </nav>
-          <h1 className="page-head__title display display-xl">
-            <span className="line display--outline">Roadside,</span>
+      <PageHead
+        tone="emergency"
+        crumbs={[{ label: 'Home', href: '/' }, { label: 'Roadside help' }]}
+        title={
+          <>
+            <span className="line">Roadside,</span>
             <span className="line">right now.</span>
-          </h1>
-          <p className="lead page-head__sub">
-            Tell us where you are and what has happened. Requests land with our dispatcher the moment
-            you send them, and we call you straight back.
-          </p>
-          <p className="page-head__aside">
-            <a className="btn btn-accent btn-lg" href={dispatcherTel}>
-              <PhoneCall size={18} aria-hidden="true" />
-              Call {settings.emergencyPhone}
-            </a>
-          </p>
-        </div>
-      </div>
+          </>
+        }
+        lead="Tell us where you are and what has happened. Requests land with our dispatcher the moment you send them, and we call you straight back."
+        art={{ src: '/images/art-emergency.webp', alt: 'Illustration of a roadside technician with jumper cables beside a car with its bonnet open.' }}
+      >
+        <a className="btn btn-light btn-lg" href={dispatcherTel}>
+          <PhoneCall size={18} aria-hidden="true" />
+          Call {settings.emergencyPhone}
+        </a>
+        <a
+          className="btn btn-on-ink btn-lg"
+          href={whatsappLink(
+            settings.whatsapp,
+            `Hello ${settings.brandName}, I need emergency roadside assistance right now. My location is … and the problem is …`,
+          )}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <MessageCircle size={18} aria-hidden="true" />
+          WhatsApp roadside
+        </a>
+      </PageHead>
 
       <section className="section">
         <div className="shell form-layout">
