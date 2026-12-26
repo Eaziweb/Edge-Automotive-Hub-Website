@@ -100,6 +100,18 @@ export function QuotesManager({ initial }: { initial: Quote[] }) {
             : item,
         ),
       )
+      const changed =
+        status !== active.status ||
+        estimate !== (active.estimate ?? '') ||
+        estimateNotes !== (active.estimateNotes ?? '')
+      if (changed && (status === 'quoted' || status === 'declined')) {
+        const mail = await fetch('/api/admin/quote-notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: active.id }),
+        }).then((r) => r.json())
+        if (!mail.ok || !mail.emailed) setError('Saved, but the customer email was not sent.')
+      }
       setSaved(true)
       router.refresh()
     } catch {
@@ -107,6 +119,23 @@ export function QuotesManager({ initial }: { initial: Quote[] }) {
     } finally {
       setSaving(false)
     }
+  }
+
+  async function removePhoto(photo: string) {
+    if (!active || !window.confirm('Delete this photo permanently?')) return
+    const id = active.id
+    const result = await fetch('/api/admin/quote-photo', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, photo }),
+    }).then((r) => r.json()).catch(() => null)
+    if (!result?.ok) return setError(result?.error ?? 'Could not delete the photo.')
+    setItems((previous) =>
+      previous.map((item) =>
+        item.id === id ? { ...item, photos: item.photos.filter((p) => p !== photo) } : item,
+      ),
+    )
+    router.refresh()
   }
 
   return (
@@ -239,11 +268,16 @@ export function QuotesManager({ initial }: { initial: Quote[] }) {
                 <span className="field-label">Photos (tap to open full size)</span>
                 <div className="adm-photo-grid">
                   {photos.map((photo, index) => (
-                    <a key={`${photo}-${index}`} href={photo} target="_blank" rel="noopener noreferrer">
+                    <div key={`${photo}-${index}`}>
+                    <a href={photo} target="_blank" rel="noopener noreferrer">
                       {/* Plain img: no optimizer host or cookie problems */}
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={photo} alt={`Customer photo ${index + 1}`} />
                     </a>
+                      <button type="button" className="btn btn-danger btn-sm" onClick={() => removePhoto(photo)}>
+                        Delete
+                      </button>
+                    </div>
                   ))}
                 </div>
               </div>
