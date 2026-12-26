@@ -8,7 +8,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   logo: '/images/logo.svg',
   tagline: 'Dealer-level equipment. Straight answers. Repairs that hold.',
   announcement: 'Book online in under a minute — confirmed the same working day.',
-  phone: '+234 913 635 5052',
+  phone: '+234 913 722 1410',
   email: 'edgeautomotivehub@gmail.com',
   address: 'Lagos, Nigeria',
   hoursShort: 'Mon–Sat · 08:00–18:00',
