@@ -163,6 +163,44 @@ export const faqInputSchema = z.object({
   order: z.coerce.number().int().min(0).max(999).optional().default(50),
 })
 
+export const newsletterSettingsSchema = z.object({
+  eyebrow: optionalString(80),
+  titleLead: trimmed(1, 80, 'Add the first line of the heading'),
+  titleTail: trimmed(1, 120, 'Add the second line of the heading'),
+  lead: trimmed(10, 600, 'Add a short introduction'),
+  perks: z.array(z.string().trim().min(1).max(100)).min(1, 'Add at least one benefit').max(8),
+  finePrint: optionalString(200),
+  successTitle: optionalString(80),
+})
+
+export const adminSubscriberSchema = z.object({
+  id: z.string().optional(),
+  name: trimmed(2, 80, 'Add the subscriber name'),
+  email: z.string().trim().max(160).regex(emailPattern, 'Enter a valid email address'),
+  source: optionalString(40),
+  active: z.boolean().optional().default(true),
+})
+
+export const adminSubscriberImportSchema = z.object({
+  source: optionalString(40),
+  rows: z
+    .array(
+      z.object({
+        name: z.string().trim().max(80).optional().default(''),
+        email: z.string().trim().max(160),
+      }),
+    )
+    .min(1, 'Paste at least one name and email')
+    .max(2000, 'Import up to 2000 people at a time'),
+})
+
+export const campaignInputSchema = z.object({
+  id: z.string().optional(),
+  subject: trimmed(3, 140, 'Add a subject line'),
+  preview: optionalString(160),
+  body: trimmed(20, 20000, 'Write at least 20 characters'),
+})
+
 export const adminCreateSchema = z.object({
   name: trimmed(2, 80, 'Enter the admin name'),
   email: z.email('Enter a valid email address').max(160),
@@ -241,6 +279,7 @@ export const settingsSchema = z.object({
     capacity: z.coerce.number().int().min(1).max(20),
     leadHours: z.coerce.number().int().min(0).max(168),
     note: optionalString(300),
+    popularTitle: optionalString(60),
   }),
   emergency: z.object({
     intro: optionalString(600),

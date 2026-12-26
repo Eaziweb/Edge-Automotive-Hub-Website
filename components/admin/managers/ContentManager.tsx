@@ -714,6 +714,19 @@ export function ContentManager({ initial }: { initial: SiteSettings }) {
             {err('booking.openTime') || err('booking.closeTime') || err('booking.capacity')}
           </div>
           <div className="field">
+            <label htmlFor="set-popular-title">Popular services heading</label>
+            <input
+              id="set-popular-title"
+              className="input"
+              value={settings.booking.popularTitle}
+              onChange={(event) => set('booking.popularTitle', event.target.value)}
+              placeholder="Popular with Lagos drivers"
+            />
+            <p className="field-hint">
+              Shown above the services marked “Popular” in the booking form’s service picker.
+            </p>
+          </div>
+          <div className="field">
             <label htmlFor="set-quote-intro">Quote page intro</label>
             <textarea
               id="set-quote-intro"

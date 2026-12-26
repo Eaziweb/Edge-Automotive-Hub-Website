@@ -9,6 +9,7 @@ import { formatBookingDate, formatTimeLabel, whatsappLink } from '@/lib/format'
 import type { BookingSettings } from '@/lib/types'
 import { WhatsAppGlyph } from './SocialIcon'
 import { rememberVehicle } from './WhatsAppCTA'
+import { ServicePicker } from './ServicePicker'
 
 export interface BookingServiceOption {
   id: string
@@ -115,6 +116,7 @@ export function BookForm({
   initialServiceSlug,
   whatsappNumber,
   brandName,
+  popularLabel = 'Popular with Lagos drivers',
   prefill,
 }: {
   services: BookingServiceOption[]
@@ -123,6 +125,7 @@ export function BookForm({
   initialServiceSlug?: string
   whatsappNumber: string
   brandName: string
+  popularLabel?: string
   prefill?: { name?: string; email?: string; phone?: string }
 }) {
   const [step, setStep] = useState<1 | 2 | 3>(1)
@@ -146,8 +149,6 @@ export function BookForm({
   const cardRef = useRef<HTMLDivElement | null>(null)
 
   const selectedService = services.find((service) => service.id === serviceId)
-  const popularServices = useMemo(() => services.filter((service) => service.popular), [services])
-  const otherServices = useMemo(() => services.filter((service) => !service.popular), [services])
   const quickDates = useMemo(() => nextOpenDates(booking, 5), [booking])
   const years = useMemo(() => {
     const top = new Date().getFullYear() + 1
@@ -388,36 +389,24 @@ export function BookForm({
             </p>
 
             <div className="field">
-              <label htmlFor="book-service">Service</label>
-              <select
+              <label htmlFor="book-service" id="book-service-label">
+                Service
+              </label>
+              <ServicePicker
                 id="book-service"
-                className="select"
+                labelId="book-service-label"
+                services={services}
                 value={serviceId}
-                aria-invalid={Boolean(errors.serviceId)}
-                onChange={(event) => setServiceId(event.target.value)}
-              >
-                <option value="">Choose a service…</option>
-                {popularServices.length > 0 ? (
-                  <optgroup label="Popular with Lagos drivers">
-                    {popularServices.map((service) => (
-                      <option key={service.id} value={service.id}>
-                        {service.title} — {service.startingPrice || 'On assessment'}
-                      </option>
-                    ))}
-                  </optgroup>
-                ) : null}
-                {otherServices.length > 0 ? (
-                  <optgroup label="All services">
-                    {otherServices.map((service) => (
-                      <option key={service.id} value={service.id}>
-                        {service.title} — {service.startingPrice || 'On assessment'}
-                      </option>
-                    ))}
-                  </optgroup>
-                ) : null}
-              </select>
+                popularLabel={popularLabel}
+                invalid={Boolean(errors.serviceId)}
+                describedBy={selectedService ? 'book-service-hint' : undefined}
+                onChange={(nextId) => {
+                  setServiceId(nextId)
+                  setErrors((previous) => ({ ...previous, serviceId: '' }))
+                }}
+              />
               {selectedService ? (
-                <p className="field-hint">
+                <p className="field-hint" id="book-service-hint">
                   <Clock size={13} aria-hidden="true" /> Typical time: {selectedService.duration || 'varies'} ·{' '}
                   {selectedService.startingPrice || 'On assessment'}
                 </p>

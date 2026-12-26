@@ -3,17 +3,17 @@
 import { useState } from 'react'
 import { ArrowRight, Check, Mail } from 'lucide-react'
 import { t, type LangCode } from '@/lib/i18n'
-
-const PERKS = [
-  'Vehicle maintenance tips',
-  'Special discounts and promotions',
-  'New service announcements',
-  'Seasonal car-care advice',
-]
+import type { NewsletterSettings } from '@/lib/types'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-export function Newsletter({ lang = 'en' }: { lang?: LangCode }) {
+export function Newsletter({
+  lang = 'en',
+  content,
+}: {
+  lang?: LangCode
+  content: NewsletterSettings
+}) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [errors, setErrors] = useState<{ name?: string; email?: string }>({})
@@ -55,26 +55,25 @@ export function Newsletter({ lang = 'en' }: { lang?: LangCode }) {
     <section className="newsletter" aria-labelledby="newsletter-title">
       <div className="shell newsletter__grid">
         <div className="newsletter__copy">
-          <p className="eyebrow">The Edge owner&apos;s list</p>
+          {content.eyebrow ? <p className="eyebrow">{t(lang, content.eyebrow)}</p> : null}
           <h2 id="newsletter-title" className="display newsletter__title">
-            <span className="split-lead">{t(lang, 'Stay ahead.')}</span>
-            <span>{t(lang, 'Keep your car in good shape.')}</span>
+            <span className="split-lead">{t(lang, content.titleLead)}</span>
+            <span>{t(lang, content.titleTail)}</span>
           </h2>
-          <p className="newsletter__lead">
-            Occasional emails, never spam — maintenance tips, honest offers and the things that keep
-            your car on the road.
-          </p>
+          <p className="newsletter__lead">{t(lang, content.lead)}</p>
         </div>
 
         <div className="newsletter__panel">
-          <ul className="newsletter__perks">
-            {PERKS.map((perk) => (
-              <li key={perk}>
-                <Check size={15} aria-hidden="true" />
-                {perk}
-              </li>
-            ))}
-          </ul>
+          {content.perks.length > 0 ? (
+            <ul className="newsletter__perks">
+              {content.perks.map((perk) => (
+                <li key={perk}>
+                  <Check size={15} aria-hidden="true" />
+                  {t(lang, perk)}
+                </li>
+              ))}
+            </ul>
+          ) : null}
 
           {state === 'done' ? (
             <div className="newsletter__success" role="status">
@@ -82,7 +81,7 @@ export function Newsletter({ lang = 'en' }: { lang?: LangCode }) {
                 <Mail size={18} />
               </span>
               <div>
-                <strong>You&apos;re in.</strong>
+                <strong>{t(lang, content.successTitle)}</strong>
                 <p>{message}</p>
               </div>
             </div>
@@ -124,9 +123,11 @@ export function Newsletter({ lang = 'en' }: { lang?: LangCode }) {
                   {message}
                 </p>
               ) : null}
-              <p className="newsletter__fine" style={{ gridColumn: '1 / -1' }}>
-                No spam. Unsubscribe at any time.
-              </p>
+              {content.finePrint ? (
+                <p className="newsletter__fine" style={{ gridColumn: '1 / -1' }}>
+                  {content.finePrint}
+                </p>
+              ) : null}
             </form>
           )}
         </div>

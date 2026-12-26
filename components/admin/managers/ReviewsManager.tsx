@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
-import { deleteReview, saveReview } from '@/app/admin/actions'
+import { clearSampleReviews, deleteReview, saveReview } from '@/app/admin/actions'
 import { AdminPageHead, Drawer } from '@/components/admin/ui'
 import { Stars } from '@/components/site/Stars'
 import { formatDate, initials } from '@/lib/format'
@@ -44,10 +44,15 @@ export function ReviewsManager({ initial }: { initial: Review[] }) {
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [clearing, setClearing] = useState(false)
 
   useEffect(() => {
     setItems(initial)
   }, [initial])
+
+  const samples = useMemo(() => items.filter((item) => item.seed === true), [items])
+  const real = useMemo(() => items.filter((item) => item.seed !== true), [items])
+  const editingSample = Boolean(form.id && samples.some((item) => item.id === form.id))
 
   const close = useCallback(() => setOpen(false), [])
 
@@ -117,11 +122,25 @@ export function ReviewsManager({ initial }: { initial: Review[] }) {
     router.refresh()
   }
 
+  async function clearSamples() {
+    if (clearing) return
+    if (!window.confirm(`Remove all ${samples.length} sample testimonials? This cannot be undone.`)) return
+    setClearing(true)
+    const result = await clearSampleReviews()
+    setClearing(false)
+    if (!result.ok) {
+      window.alert(result.error)
+      return
+    }
+    setItems((previous) => previous.filter((entry) => entry.seed !== true))
+    router.refresh()
+  }
+
   return (
     <>
       <AdminPageHead
         title="Reviews"
-        subtitle="Customer testimonials shown on the homepage — up to 6 at a time. Add the reviewer’s name, vehicle, service, rating, quote and date; unpublish one to hide it without deleting."
+        subtitle="Customer testimonials shown on the homepage — up to 6 at a time, featured first. The starter samples are placeholders: the moment you add or publish a real review, every sample is hidden."
       >
         <button type="button" className="btn btn-accent btn-sm" onClick={startCreate}>
           <Plus size={15} aria-hidden="true" />
@@ -129,9 +148,36 @@ export function ReviewsManager({ initial }: { initial: Review[] }) {
         </button>
       </AdminPageHead>
 
+      {samples.length > 0 ? (
+        <div className="adm-banner adm-banner--note" role="status">
+          <div>
+            <strong>
+              {real.length > 0
+                ? `Your real reviews are live — ${samples.length} sample testimonials are hidden.`
+                : `${samples.length} sample testimonials are filling the homepage for now.`}
+            </strong>
+            <p>
+              {real.length > 0
+                ? 'Delete the samples when you are ready so the list only contains your customers.'
+                : 'Add a real review and the samples step aside everywhere on the site. Editing a sample and saving also turns it into a real review.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={clearSamples}
+            aria-busy={clearing}
+            disabled={clearing}
+          >
+            {clearing ? 'Removing…' : 'Remove samples'}
+          </button>
+        </div>
+      ) : null}
+
       <div className="adm-toolbar">
         <p className="adm-sub" style={{ marginTop: 0 }}>
-          {items.length} reviews · {items.filter((item) => item.published !== false).length} published
+          {real.length} real · {samples.length} samples ·{' '}
+          {items.filter((item) => item.published !== false).length} published
         </p>
         <div className="adm-search">
           <Search aria-hidden="true" />
@@ -168,7 +214,10 @@ export function ReviewsManager({ initial }: { initial: Review[] }) {
                     </span>
                     <div>
                       <p className="adm-table__main">{item.name}</p>
-                      <p className="adm-table__sub">{item.vehicle || '—'}</p>
+                      <p className="adm-table__sub">
+                        {item.vehicle || '—'}
+                        {item.seed ? ' · Sample' : ''}
+                      </p>
                     </div>
                   </div>
                 </td>
@@ -251,6 +300,13 @@ export function ReviewsManager({ initial }: { initial: Review[] }) {
           {formError ? (
             <p className="form-alert" role="alert">
               {formError}
+            </p>
+          ) : null}
+
+          {editingSample ? (
+            <p className="form-note">
+              This is a starter sample. Saving your changes turns it into a real review and hides
+              every other sample on the site.
             </p>
           ) : null}
 

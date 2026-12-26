@@ -86,6 +86,7 @@ export default async function BookPage({
               initialServiceSlug={serviceParam}
               whatsappNumber={settings.whatsapp}
               brandName={settings.brandName}
+              popularLabel={settings.booking.popularTitle}
               prefill={prefill}
             />
           </Reveal>

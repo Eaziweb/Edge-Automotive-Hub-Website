@@ -66,6 +66,8 @@ export interface Review extends BaseEntity {
   featured: boolean
   published: boolean
   order: number
+  /** True for the bundled starter testimonials, which give way as soon as real reviews exist. */
+  seed?: boolean
 }
 
 export interface Faq extends BaseEntity {
@@ -137,6 +139,38 @@ export interface Subscriber extends BaseEntity {
   email: string
   source: string
   active: boolean
+  unsubscribeToken?: string
+}
+
+export type CampaignStatus = 'draft' | 'sending' | 'sent'
+export type CampaignRecipientStatus = 'pending' | 'sent' | 'failed'
+
+export interface CampaignRecipient {
+  email: string
+  name: string
+  status: CampaignRecipientStatus
+  error?: string
+  sentAt?: string
+}
+
+export interface NewsletterCampaign extends BaseEntity {
+  subject: string
+  preview: string
+  body: string
+  status: CampaignStatus
+  recipients: CampaignRecipient[]
+  sentAt?: string
+  createdBy: string
+}
+
+export interface NewsletterSettings {
+  eyebrow: string
+  titleLead: string
+  titleTail: string
+  lead: string
+  perks: string[]
+  finePrint: string
+  successTitle: string
 }
 
 export interface CustomerVehicle extends BaseEntity {
@@ -189,6 +223,7 @@ export interface BookingSettings {
   capacity: number
   leadHours: number
   note: string
+  popularTitle: string
 }
 
 export interface SiteSettings {
@@ -234,6 +269,7 @@ export interface SiteSettings {
     description: string
   }
   booking: BookingSettings
+  newsletter: NewsletterSettings
   emergency: {
     intro: string
     image: string

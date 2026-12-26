@@ -122,37 +122,39 @@ export default async function HomePage() {
 
       <EmergencyBand settings={settings} />
 
-      <section className="section reviews" aria-labelledby="reviews-title">
-        <div className="shell">
-          <Reveal className="section-head">
-            <div>
-              <p className="eyebrow">{t(lang, 'Reviews')}</p>
-              <SplitHeading
-                id="reviews-title"
-                className="display display-md section-head__title"
-                text={t(lang, 'Owners talk. We listen.')}
-              />
-            </div>
-            <div className="section-head__aside">
-              <p className="rating-line">
-                <Stars rating={rating} />
-                <strong>{settings.hero.ratingValue}/5</strong>
-                <span>{settings.hero.ratingNote}</span>
-              </p>
-              <p className="lead">
-                Reviews are managed from the workshop dashboard — real owners, in their own words.
-              </p>
-            </div>
+      {reviews.length > 0 ? (
+        <section className="section reviews" aria-labelledby="reviews-title">
+          <div className="shell">
+            <Reveal className="section-head">
+              <div>
+                <p className="eyebrow">{t(lang, 'Reviews')}</p>
+                <SplitHeading
+                  id="reviews-title"
+                  className="display display-md section-head__title"
+                  text={t(lang, 'Owners talk. We listen.')}
+                />
+              </div>
+              <div className="section-head__aside">
+                <p className="rating-line">
+                  <Stars rating={rating} />
+                  <strong>{settings.hero.ratingValue}/5</strong>
+                  <span>{settings.hero.ratingNote}</span>
+                </p>
+                <p className="lead">
+                  Reviews are managed from the workshop dashboard — real owners, in their own words.
+                </p>
+              </div>
+            </Reveal>
+          </div>
+          <Reveal>
+            <ReviewsRail reviews={reviews} />
           </Reveal>
-        </div>
-        <Reveal>
-          <ReviewsRail reviews={reviews} />
-        </Reveal>
-      </section>
+        </section>
+      ) : null}
 
       <SocialBand settings={settings} lang={lang} />
 
-      <Newsletter lang={lang} />
+      <Newsletter lang={lang} content={settings.newsletter} />
 
       <section className="section" aria-labelledby="faq-title">
         <div className="shell faq-grid">

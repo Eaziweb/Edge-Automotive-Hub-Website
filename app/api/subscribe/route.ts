@@ -4,6 +4,8 @@ import { getSettings } from '@/lib/data'
 import { ensureSeeded, getDb } from '@/lib/db'
 import { adminInbox, sendMail } from '@/lib/email'
 import { nowIso } from '@/lib/format'
+import { siteUrl } from '@/lib/site-url'
+import { unsubscribeToken, unsubscribeUrl } from '@/lib/newsletter'
 import { rateLimit } from '@/lib/rate-limit'
 import { flattenIssues, subscriberInputSchema } from '@/lib/validation'
 
@@ -27,20 +29,28 @@ export async function POST(request: Request) {
 
   if (existing) {
     if (existing.active === false) {
+      const token = existing.unsubscribeToken ? String(existing.unsubscribeToken) : unsubscribeToken()
       await subscribers.updateOne(
         { _id: existing._id },
-        { $set: { active: true, name: input.name, updatedAt: nowIso() } },
+        { $set: { active: true, name: input.name, unsubscribeToken: token, updatedAt: nowIso() } },
+      )
+    } else if (!existing.unsubscribeToken) {
+      await subscribers.updateOne(
+        { _id: existing._id },
+        { $set: { unsubscribeToken: unsubscribeToken(), updatedAt: nowIso() } },
       )
     }
     return apiOk({ already: true })
   }
 
+  const token = unsubscribeToken()
   await subscribers.insertOne({
     _id: crypto.randomUUID() as never,
     name: input.name,
     email,
     source: 'homepage',
     active: true,
+    unsubscribeToken: token,
     createdAt: nowIso(),
     updatedAt: nowIso(),
   })
@@ -55,9 +65,11 @@ export async function POST(request: Request) {
         '',
         `Thanks for subscribing to ${settings.brandName}. You'll get occasional maintenance tips, promotions and service announcements — never spam.`,
         '',
-        `While you're here: book a service any time at ${process.env.BETTER_AUTH_URL ?? ''}/book or request a quote at ${process.env.BETTER_AUTH_URL ?? ''}/quote.`,
+        `While you're here: book a service any time at ${siteUrl()}/book or request a quote at ${siteUrl()}/quote.`,
         '',
         `${settings.brandName} · ${settings.address} · ${settings.phone}`,
+        '',
+        `Unsubscribe any time: ${unsubscribeUrl(token)}`,
       ].join('\n'),
     }),
     sendMail({

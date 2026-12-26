@@ -1,6 +1,6 @@
 import type { Faq, Review, Service, SiteSettings, Vehicle } from './types'
 
-export const SETTINGS_VERSION = 4
+export const SETTINGS_VERSION = 5
 
 export const DEFAULT_SETTINGS: SiteSettings = {
   brandName: 'Edge Automotive Hub',
@@ -115,6 +115,21 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     capacity: 2,
     leadHours: 2,
     note: 'Slots are held for 30 minutes while we confirm by phone or WhatsApp.',
+    popularTitle: 'Popular with Lagos drivers',
+  },
+  newsletter: {
+    eyebrow: 'The Edge owner’s list',
+    titleLead: 'Stay ahead.',
+    titleTail: 'Keep your car in good shape.',
+    lead: 'Occasional emails, never spam — maintenance tips, honest offers and the things that keep your car on the road.',
+    perks: [
+      'Vehicle maintenance tips',
+      'Special discounts and promotions',
+      'New service announcements',
+      'Seasonal car-care advice',
+    ],
+    finePrint: 'No spam. Unsubscribe at any time.',
+    successTitle: 'You’re in.',
   },
   emergency: {
     intro:

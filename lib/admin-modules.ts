@@ -62,7 +62,7 @@ export const ADMIN_MODULES: AdminModuleInfo[] = [
     key: 'subscribers',
     label: 'Newsletter',
     path: '/admin/subscribers',
-    blurb: 'People subscribed to the homepage owner’s list',
+    blurb: 'Subscribers, campaigns and the homepage sign-up section',
   },
   {
     key: 'content',

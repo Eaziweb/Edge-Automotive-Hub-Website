@@ -78,6 +78,11 @@ async function ensureIndexes(db: Db) {
     db.collection('emergency').createIndex({ code: 1 }, { unique: true }),
     db.collection('message').createIndex({ createdAt: -1 }),
     db.collection('subscriber').createIndex({ email: 1 }, { name: 'subscriber_email_uidx', unique: true }),
+    db.collection('subscriber').createIndex(
+      { unsubscribeToken: 1 },
+      { name: 'subscriber_token_uidx', unique: true, sparse: true },
+    ),
+    db.collection('newsletterCampaign').createIndex({ createdAt: -1 }, { name: 'campaign_createdAt_idx' }),
     db.collection('customerVehicle').createIndex({ userId: 1 }, { name: 'customerVehicle_userId_idx' }),
     db.collection('notification').createIndex({ userId: 1, createdAt: -1 }, { name: 'notification_userId_idx' }),
     db.collection('appointment').createIndex({ email: 1 }, { name: 'appointment_email_idx' }),
@@ -132,6 +137,7 @@ async function runSeed() {
       DEFAULT_REVIEWS.map((review) => ({
         _id: crypto.randomUUID() as never,
         ...review,
+        seed: true,
         createdAt: now,
         updatedAt: now,
       })),
@@ -182,10 +188,65 @@ async function migrateContent(db: Db) {
     }
   }
 
+  if (version < 5) {
+    await migrateToV5(db, settingsCol, stored, now)
+  }
+
   await settingsCol.updateOne(
     { _id: 'site' as never },
     { $set: { dataVersion: SETTINGS_VERSION, updatedAt: now } },
   )
+}
+
+async function migrateToV5(
+  db: Db,
+  settingsCol: ReturnType<Db['collection']>,
+  stored: Record<string, Record<string, unknown> | undefined>,
+  now: string,
+) {
+  const newsletter = (stored.newsletter ?? {}) as Partial<typeof DEFAULT_SETTINGS.newsletter>
+  const booking = (stored.booking ?? {}) as Partial<typeof DEFAULT_SETTINGS.booking>
+  await settingsCol.updateOne(
+    { _id: 'site' as never },
+    {
+      $set: {
+        newsletter: {
+          ...DEFAULT_SETTINGS.newsletter,
+          ...newsletter,
+          perks:
+            Array.isArray(newsletter.perks) && newsletter.perks.length > 0
+              ? newsletter.perks
+              : DEFAULT_SETTINGS.newsletter.perks,
+        },
+        booking: {
+          ...DEFAULT_SETTINGS.booking,
+          ...booking,
+          popularTitle: booking.popularTitle || DEFAULT_SETTINGS.booking.popularTitle,
+        },
+        updatedAt: now,
+      },
+    },
+  )
+
+  // Older installations stored the bundled testimonials as if the admin had
+  // written them. Flag them as samples so the first real review replaces them.
+  const reviews = db.collection('review')
+  for (const review of DEFAULT_REVIEWS) {
+    await reviews.updateOne(
+      { name: review.name, quote: review.quote, seed: { $exists: false } },
+      { $set: { seed: true, updatedAt: now } },
+    )
+  }
+
+  // Subscribers created before unsubscribe links existed still need a token.
+  const subscribers = db.collection('subscriber')
+  const missingTokens = await subscribers.find({ unsubscribeToken: { $exists: false } }).toArray()
+  for (const subscriber of missingTokens) {
+    await subscribers.updateOne(
+      { _id: subscriber._id },
+      { $set: { unsubscribeToken: crypto.randomBytes(16).toString('hex') } },
+    )
+  }
 }
 
 async function migrateToV3(
