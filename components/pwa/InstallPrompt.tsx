@@ -13,7 +13,7 @@ type WindowWithPrompt = Window & { __edgeInstallPrompt?: BeforeInstallPromptEven
 type Mode = 'native' | 'samsung' | 'ios' | 'android'
 
 const DISMISS_KEY = 'edge:install-dismissed'
-const DISMISS_MS = 14 * 24 * 60 * 60 * 1000
+const DISMISS_MS = 60 * 60 * 1000 // ask again 1 hour after "Not now"
 
 const TEXT: Record<Mode, string> = {
   native: 'Add the workshop to your home screen for one-tap booking and 24/7 roadside help.',
@@ -76,7 +76,7 @@ export function InstallPrompt() {
     const useNative = (event?: BeforeInstallPromptEvent) => {
       if (!event || manual === 'samsung') return
       deferred.current = event
-      show('native', 2500)
+      show('native', 1000)
     }
     const onPrompt = (event: Event) => {
       event.preventDefault()
@@ -93,7 +93,7 @@ export function InstallPrompt() {
     window.addEventListener('appinstalled', onInstalled)
 
     // Fallback instructions if the browser never offers a native prompt.
-    if (manual) show(manual, 6000)
+    if (manual) show(manual, 2500)
     onReady()
 
     return () => {
