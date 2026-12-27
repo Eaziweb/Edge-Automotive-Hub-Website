@@ -2,28 +2,15 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import {
-  CalendarDays,
-  Car,
-  ExternalLink,
-  FileText,
-  HelpCircle,
-  LayoutDashboard,
-  LogOut,
-  Mail,
-  Menu,
-  MessageSquare,
-  Settings,
-  ShieldCheck,
-  Star,
-  Truck,
-  Wrench,
-  type LucideIcon,
+  CalendarDays, Car, ExternalLink, FileText, HelpCircle, LayoutDashboard, LogOut, Mail, Menu,
+  MessageSquare, Settings, ShieldCheck, Star, Truck, Wrench, type LucideIcon,
 } from 'lucide-react'
+import { ProfilePhoto } from '@/components/admin/ProfilePhoto'
 import { signOut } from '@/lib/auth-client'
-import { ADMIN_MODULES, moduleInfo, type AdminModule } from '@/lib/admin-modules'
+import { moduleInfo, type AdminModule } from '@/lib/admin-modules'
 import { initials } from '@/lib/format'
 import type { SessionUser } from '@/lib/session'
 
@@ -58,6 +45,9 @@ function isActivePath(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
+const pathFor = (key: AdminModule | 'team') => (key === 'team' ? '/admin/superadmin' : moduleInfo(key).path)
+const labelFor = (key: AdminModule | 'team') => (key === 'team' ? 'Team & access' : moduleInfo(key).label)
+
 export function AdminShell({
   user,
   counts,
@@ -68,15 +58,11 @@ export function AdminShell({
   children: ReactNode
 }) {
   const pathname = usePathname()
-  const router = useRouter()
   const [open, setOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
-
   const close = useCallback(() => setOpen(false), [])
 
-  useEffect(() => {
-    setOpen(false)
-  }, [pathname])
+  useEffect(() => setOpen(false), [pathname])
 
   useEffect(() => {
     if (!open) return
@@ -87,30 +73,15 @@ export function AdminShell({
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [open])
 
-  const allowed = (key: AdminModule | 'team') => {
-    if (key === 'team') return user.role === 'superadmin'
-    return user.role === 'superadmin' || user.permissions.includes(key)
-  }
-
   const groups = GROUP_ORDER.map((group) => ({
     ...group,
-    keys: group.keys.filter(allowed),
+    keys: group.keys.filter((key) =>
+      user.role === 'superadmin' ? true : key !== 'team' && user.permissions.includes(key),
+    ),
   })).filter((group) => group.keys.length > 0)
 
-  const activeItem = groups
-    .flatMap((group) => group.keys)
-    .find((key) =>
-      isActivePath(
-        pathname,
-        key === 'team' ? '/admin/superadmin' : moduleInfo(key as AdminModule).path,
-      ),
-    )
-  const title =
-    activeItem === 'team'
-      ? 'Team & access'
-      : activeItem
-        ? moduleInfo(activeItem as AdminModule).label
-        : 'Overview'
+  const activeItem = groups.flatMap((g) => g.keys).find((key) => isActivePath(pathname, pathFor(key)))
+  const title = activeItem ? labelFor(activeItem) : 'Overview'
 
   async function handleSignOut() {
     if (signingOut) return
@@ -120,24 +91,17 @@ export function AdminShell({
     } catch {
       // Even if the request fails, send the user back to the sign-in page.
     }
-    router.replace('/admin/login')
-    router.refresh()
+    window.location.replace('/admin/login')
   }
 
   const navLink = (key: string, label: string, href: string, Icon: LucideIcon, badge?: number) => (
-    <Link
-      key={key}
-      href={href}
+    <Link key={key} href={href} onClick={close}
       className={`adm-nav__link ${isActivePath(pathname, href) ? 'is-active' : ''}`}
-      aria-current={isActivePath(pathname, href) ? 'page' : undefined}
-      onClick={close}
-    >
+      aria-current={isActivePath(pathname, href) ? 'page' : undefined}>
       <Icon aria-hidden="true" />
       <span>{label}</span>
       {badge ? (
-        <span className="adm-nav__badge" aria-label={`${badge} waiting`}>
-          {badge > 99 ? '99+' : badge}
-        </span>
+        <span className="adm-nav__badge" aria-label={`${badge} waiting`}>{badge > 99 ? '99+' : badge}</span>
       ) : null}
     </Link>
   )
@@ -158,26 +122,21 @@ export function AdminShell({
         <nav className="adm-nav" aria-label="Admin pages">
           <div>
             <p className="adm-nav__label">Overview</p>
-            <div className="adm-nav__list">
-              {navLink('overview', 'Dashboard', '/admin', LayoutDashboard)}
-            </div>
+            <div className="adm-nav__list">{navLink('overview', 'Dashboard', '/admin', LayoutDashboard)}</div>
           </div>
           {groups.map((group) => (
             <div key={group.label}>
               <p className="adm-nav__label">{group.label}</p>
               <div className="adm-nav__list">
-                {group.keys.map((key) => {
-                  if (key === 'team') {
-                    return navLink('team', 'Team & access', '/admin/superadmin', ShieldCheck)
-                  }
-                  return navLink(
+                {group.keys.map((key) =>
+                  navLink(
                     key,
-                    moduleInfo(key).label,
-                    moduleInfo(key).path,
-                    MODULE_ICONS[key],
+                    labelFor(key),
+                    pathFor(key),
+                    key === 'team' ? ShieldCheck : MODULE_ICONS[key],
                     counts[key as keyof AdminCounts],
-                  )
-                })}
+                  ),
+                )}
               </div>
             </div>
           ))}
@@ -185,14 +144,10 @@ export function AdminShell({
 
         <div className="adm-sidebar__foot">
           <div className="adm-sidebar__user">
-            <span className="adm-avatar" aria-hidden="true">
-              {initials(user.name)}
-            </span>
+            <ProfilePhoto fallback={initials(user.name)} />
             <span>
               <strong>{user.name}</strong>
-              <span>
-                {user.email} · {user.role === 'superadmin' ? 'Superadmin' : 'Admin'}
-              </span>
+              <span>{user.email} · {user.role === 'superadmin' ? 'Superadmin' : 'Admin'}</span>
             </span>
           </div>
           <Link className="adm-nav__link" href="/" target="_blank" rel="noopener">
@@ -204,13 +159,9 @@ export function AdminShell({
 
       <div className="adm-main">
         <header className="adm-topbar">
-          <button
-            type="button"
-            className="adm-topbar__toggle"
+          <button type="button" className="adm-topbar__toggle" aria-expanded={open}
             aria-label={open ? 'Close admin menu' : 'Open admin menu'}
-            aria-expanded={open}
-            onClick={() => setOpen((value) => !value)}
-          >
+            onClick={() => setOpen((value) => !value)}>
             <Menu size={19} aria-hidden="true" />
           </button>
           <p className="adm-topbar__title">{title}</p>
@@ -219,13 +170,8 @@ export function AdminShell({
             View site
             <ExternalLink size={13} aria-hidden="true" />
           </Link>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={handleSignOut}
-            aria-busy={signingOut}
-            disabled={signingOut}
-          >
+          <button type="button" className="btn btn-ghost btn-sm" onClick={handleSignOut}
+            aria-busy={signingOut} disabled={signingOut}>
             <LogOut size={15} aria-hidden="true" />
             <span>{signingOut ? 'Signing out…' : 'Sign out'}</span>
           </button>
