@@ -2,7 +2,6 @@
 
 Marketing site, online booking, quote/emergency requests and a staff admin dashboard for an
 automotive workshop. Built with Next.js 16 (App Router), Better Auth and MongoDB.
-
 - Public site: `/`
 - Customer accounts: `/account/login`, `/account/register`
 - Staff dashboard: `/admin/login`
