@@ -140,7 +140,7 @@
 }
 
 .adm-nav__link.is-active {
-  background: var(--accent);
+  background: var(--green);
   color: var(--ink);
   font-weight: 800;
   border-left-color: var(--on-ink);
@@ -1296,9 +1296,9 @@ a.adm-stat:hover {
 }
 
 .adm-avatar {
-  background: var(--brand);
+  background: var(--green);
   border-color: rgba(255, 255, 255, 0.35);
-  color: #ffffff;
+  color: #000000;
 }
 
 .adm-topbar__toggle:hover,
@@ -1313,8 +1313,8 @@ a.adm-stat:hover {
 }
 
 .adm-section__num {
-  background: var(--brand);
-  color: #ffffff;
+  background: var(--green);
+  color: #000000;
   letter-spacing: 0;
   border-radius: 2px;
 }
@@ -1378,7 +1378,7 @@ a.adm-stat:hover {
   font-size: 0.82em;
   padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(15, 23, 42, 0.07);
+  background: rgba(15, 17, 13, 0.07);
 }
 
 .nl-panel {
@@ -1539,8 +1539,9 @@ a.adm-stat:hover {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--brand);
+  background: var(--green);
   transition: width 0.3s ease;
+  color: #000000;
 }
 
 .nl-tags {
@@ -1630,7 +1631,7 @@ a.adm-stat:hover {
   padding: 22px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: linear-gradient(120deg, #f2f6ff 0%, #ffffff 55%, #eef4ff 100%);
+  background: linear-gradient(120deg, #f6f6f5 0%, #ffffff 55%, #f3f4f3 100%);
 }
 
 .nl-sec-preview__label {

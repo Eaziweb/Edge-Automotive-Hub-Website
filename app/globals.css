@@ -8,16 +8,16 @@
   /* Core palette */
   --bg: #ffffff;
   --ink: #000000;
-  --muted: #454c59;
-  --muted-2: #6b7280;
-  --brand: #1e3a8a;
-  --brand-deep: #172554;
-  --brand-tint: #e8edf7;
-  --blue: #2563eb;
-  --blue-deep: #1d4ed8;
-  --blue-soft: #eef4ff;
-  --sky: #4cc3ff;
-  --surface: #eef1f6;
+  --muted: #4a4c47;
+  --muted-2: #70736a;
+  --brand: #4a6b0f;
+  --brand-deep: #10130a;
+  --brand-tint: #eef6dc;
+  --blue: #4a6b0f;
+  --blue-deep: #364f0a;
+  --blue-soft: #f3f9e6;
+  --sky: #7eb719;
+  --surface: #f0f1f0;
   --surface-2: #f8f9fa;
   --highlight: #ffb020;
   --danger: #dc2626;
@@ -26,10 +26,11 @@
   --danger-line: #fecdd3;
   --wa: #25d366;
   --wa-deep: #128c4a;
-  --on-brand: #ffffff;
+  --on-brand: #000000;
+  --green: #7eb719;
 
-  --line: #dfe4ec;
-  --line-strong: #b6bfcc;
+  --line: #e3e4e2;
+  --line-strong: #bdbfba;
 
   /* Legacy tokens kept so existing rules and the admin keep working */
   --paper: var(--bg);
@@ -159,8 +160,8 @@ button {
 }
 
 ::selection {
-  background: var(--brand);
-  color: var(--on-brand);
+  background: var(--green);
+  color: #000000;
 }
 
 :focus-visible {
@@ -314,9 +315,9 @@ button {
 /* ---------- buttons ---------- */
 
 .btn {
-  --btn-bg: var(--brand);
-  --btn-fg: #ffffff;
-  --btn-border: var(--brand);
+  --btn-bg: var(--green);
+  --btn-fg: #000000;
+  --btn-border: var(--green);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -348,14 +349,15 @@ button {
 }
 
 .btn-accent {
-  --btn-bg: var(--brand);
-  --btn-fg: #ffffff;
-  --btn-border: var(--brand);
+  --btn-bg: var(--green);
+  --btn-fg: #000000;
+  --btn-border: var(--green);
 }
 
 .btn-accent:hover {
   --btn-bg: var(--brand-deep);
   --btn-border: var(--brand-deep);
+  --btn-fg: #ffffff;
 }
 
 .btn-ink {
@@ -365,8 +367,9 @@ button {
 }
 
 .btn-ink:hover {
-  --btn-bg: var(--brand);
-  --btn-border: var(--brand);
+  --btn-bg: var(--green);
+  --btn-border: var(--green);
+  --btn-fg: #000000;
 }
 
 .btn-ghost {
@@ -388,8 +391,8 @@ button {
 }
 
 .btn-light:hover {
-  --btn-bg: #dfe6f4;
-  --btn-border: #dfe6f4;
+  --btn-bg: #e5e6e4;
+  --btn-border: #e5e6e4;
 }
 
 .btn-on-ink {
@@ -537,7 +540,7 @@ button {
 .textarea:focus {
   outline: none;
   border-color: var(--brand);
-  box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.16);
+  box-shadow: 0 0 0 3px rgba(126, 183, 25, 0.3);
 }
 
 .input[aria-invalid='true'],
@@ -638,9 +641,9 @@ button {
 .pill--dispatched,
 .pill--reviewing,
 .pill--in_progress {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: #ffffff;
+  background: var(--green);
+  border-color: var(--green);
+  color: #000000;
 }
 
 .pill--completed,
@@ -750,8 +753,8 @@ button {
   z-index: 200;
   padding: 0.6rem 1rem;
   border-radius: var(--radius);
-  background: var(--brand);
-  color: var(--on-brand);
+  background: var(--green);
+  color: #000000;
   font-weight: 600;
   font-size: 0.9375rem;
   transform: translateY(-180%);
