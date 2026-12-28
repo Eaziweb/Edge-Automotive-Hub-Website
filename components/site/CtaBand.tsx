@@ -19,14 +19,14 @@ function RollingWheel() {
           <svg viewBox="0 0 200 200" className="cta-tyre__svg" focusable="false">
             <defs>
               <radialGradient id="ctaTyreRubber" cx="50%" cy="40%" r="64%">
-                <stop offset="0%" stopColor="#2b3445" />
-                <stop offset="68%" stopColor="#111827" />
-                <stop offset="100%" stopColor="#060a12" />
+                <stop offset="0%" stopColor="#252820" />
+                <stop offset="68%" stopColor="#10110e" />
+                <stop offset="100%" stopColor="#060605" />
               </radialGradient>
               <linearGradient id="ctaTyreAlloy" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#f4f7fc" />
-                <stop offset="52%" stopColor="#c7d0de" />
-                <stop offset="100%" stopColor="#8b97ab" />
+                <stop offset="0%" stopColor="#f7f7f6" />
+                <stop offset="52%" stopColor="#ced0cc" />
+                <stop offset="100%" stopColor="#94978f" />
               </linearGradient>
               <linearGradient id="ctaTyreCaliper" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#ffc247" />
@@ -40,15 +40,15 @@ function RollingWheel() {
               cy="100"
               r="89"
               fill="none"
-              stroke="#3a4559"
+              stroke="#434540"
               strokeWidth="5"
               strokeDasharray="7 9"
               strokeLinecap="round"
             />
-            <circle cx="100" cy="100" r="73" fill="none" stroke="#1b2434" strokeWidth="7" />
-            <circle cx="100" cy="100" r="67" fill="none" stroke="#2e3a4f" strokeWidth="1.5" />
+            <circle cx="100" cy="100" r="73" fill="none" stroke="#191b15" strokeWidth="7" />
+            <circle cx="100" cy="100" r="67" fill="none" stroke="#2a2d24" strokeWidth="1.5" />
 
-            <circle cx="100" cy="100" r="59" fill="#0d1526" />
+            <circle cx="100" cy="100" r="59" fill="#0e0f0c" />
             <rect x="134" y="77" width="24" height="46" rx="9" fill="url(#ctaTyreCaliper)" />
             <circle cx="146" cy="86" r="2.4" fill="#7a4c00" />
             <circle cx="146" cy="114" r="2.4" fill="#7a4c00" />
@@ -62,8 +62,8 @@ function RollingWheel() {
                 </g>
               ))}
               <circle cx="100" cy="100" r="16" fill="url(#ctaTyreAlloy)" />
-              <circle cx="100" cy="100" r="9" fill="#1e3a8a" />
-              <circle cx="100" cy="100" r="3.2" fill="#e8edf7" />
+              <circle cx="100" cy="100" r="9" fill="#7eb719" />
+              <circle cx="100" cy="100" r="3.2" fill="#ecedeb" />
             </g>
           </svg>
         </div>

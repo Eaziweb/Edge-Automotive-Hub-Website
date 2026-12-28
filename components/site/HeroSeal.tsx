@@ -37,9 +37,9 @@ export function HeroSeal({
       <svg className="hero-seal__ring" viewBox="0 0 320 320" aria-hidden="true" focusable="false">
         <defs>
           <radialGradient id="hero-seal-disc" cx="50%" cy="34%" r="78%">
-            <stop offset="0%" stopColor="#1c3b82" stopOpacity="0.95" />
-            <stop offset="62%" stopColor="#0c2151" stopOpacity="0.95" />
-            <stop offset="100%" stopColor="#061431" stopOpacity="0.95" />
+            <stop offset="0%" stopColor="#30460b" stopOpacity="0.95" />
+            <stop offset="62%" stopColor="#191b15" stopOpacity="0.95" />
+            <stop offset="100%" stopColor="#0e0f0c" stopOpacity="0.95" />
           </radialGradient>
           <path
             id="hero-seal-top"
