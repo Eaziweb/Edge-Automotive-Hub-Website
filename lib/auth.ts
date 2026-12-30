@@ -52,7 +52,7 @@ export const auth = betterAuth({
     },
   },
   session: {
-    expiresIn: 60 * 60 * 24 * 30, // stay signed in for 30 days
+    expiresIn: 60 * 60 * 24 * 400, // 400 days (browser maximum), renewed on each visit
     updateAge: 60 * 60 * 24, // extend at most once a day
   },
   databaseHooks: {
