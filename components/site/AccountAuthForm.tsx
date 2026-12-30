@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { ArrowRight, ShieldCheck } from 'lucide-react'
 import { signIn, signUp } from '@/lib/auth-client'
@@ -9,7 +8,6 @@ import { signIn, signUp } from '@/lib/auth-client'
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function AccountAuthForm({ mode }: { mode: 'login' | 'register' }) {
-  const router = useRouter()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -55,8 +53,7 @@ export function AccountAuthForm({ mode }: { mode: 'login' | 'register' }) {
         )
         return
       }
-      router.replace('/account')
-      router.refresh()
+      window.location.replace('/start')
     } catch {
       setError('We could not reach the sign-in service. Check your connection and try again.')
     } finally {
