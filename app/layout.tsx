@@ -1,3 +1,4 @@
+import { SessionKeepAlive } from '@/components/admin/SessionKeepAlive'
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Fraunces, Source_Sans_3 } from 'next/font/google'
@@ -85,6 +86,7 @@ export default async function RootLayout({
       </head>
       <body>
         {children}
+        <SessionKeepAlive />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

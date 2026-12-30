@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: 'Edge Auto',
     description:
       'Book a service, request a quote or get 24/7 roadside help from Edge Automotive Hub.',
-    start_url: '/',
+    start_url: '/start',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait-primary',
